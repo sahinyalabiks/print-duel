@@ -99,7 +99,6 @@ svg .fv{fill:var(--violet)} svg .fl{fill:var(--lime)} svg .fo{fill:var(--orange)
 .pips{display:flex;align-items:center;gap:4px;margin-top:auto}
 .pip{width:9px;height:14px;border-radius:3px;border:2px solid rgba(238,243,240,.4)}
 .pip.live{background:var(--paper);border-color:var(--paper)}
-.pips small{margin-left:auto;font:800 11px var(--body);color:#b9b4e6}
 .pips.flash{animation:pipflash .5s}
 @keyframes pipflash{0%,100%{filter:none}50%{filter:brightness(2) drop-shadow(0 0 6px var(--yellow))}}
 
@@ -129,23 +128,6 @@ svg .fv{fill:var(--violet)} svg .fl{fill:var(--lime)} svg .fo{fill:var(--orange)
 .card.back{background:var(--ink);border-color:#463f7c;box-shadow:6px 6px 0 #463f7c;align-items:center;justify-content:center;
   background-image:radial-gradient(circle at 25% 30%,var(--cyan) 5px,transparent 6px),radial-gradient(circle at 55% 52%,var(--magenta) 5px,transparent 6px),radial-gradient(circle at 80% 72%,var(--yellow) 5px,transparent 6px);background-size:44px 44px}
 .card.back span{font:400 22px var(--display);color:#fff;background:var(--ink);padding:6px 12px;border-radius:12px;text-shadow:2px 2px 0 var(--magenta)}
-
-/* middle strip */
-#mid{position:absolute;left:0;top:394px;width:390px;height:110px;color:var(--ink);padding:0 30px;display:flex;flex-direction:column;justify-content:space-between;z-index:4;
-  background:repeating-linear-gradient(180deg,#f2f6f3 0 27.5px,#d4ecd9 27.5px 55px);box-shadow:0 -3px 0 var(--ink),0 3px 0 var(--ink)}
-#mid::before,#mid::after{content:"";position:absolute;top:0;bottom:0;width:20px;background:radial-gradient(circle at 10px 11px,var(--bg) 4.5px,transparent 5px) 0 0/20px 22px repeat-y,rgba(31,27,58,.12)}
-#mid::before{left:0} #mid::after{right:0}
-.log{height:33px;display:flex;align-items:center;gap:7px;font:800 13px/1.15 var(--body);white-space:nowrap;overflow:hidden;margin-top:4px}
-.log:last-child{margin-top:0;margin-bottom:4px}
-.log b{flex:none;font:400 12px/1 var(--display);padding:4px 7px;border-radius:8px;border:2px solid var(--ink);color:var(--ink)}
-.log span{overflow:hidden;text-overflow:ellipsis}
-.log.l0 b{background:var(--cyan)} .log.l1 b{background:var(--orange)}
-.timer{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-width:84px;height:32px;display:grid;place-items:center;border-radius:12px;border:3px solid var(--ink);background:var(--ink);color:#fff;font:400 21px/1 var(--display);box-shadow:0 0 0 2px var(--paper)}
-.tsub{position:absolute;left:calc(50% + 58px);top:50%;transform:translateY(-50%);font:900 12px/1.1 var(--body);color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:9px;padding:3px 7px;white-space:nowrap}
-.tsub:empty{display:none}
-#mid.overload .timer{background:var(--magenta);animation:ov .5s steps(2) infinite}
-#mid.overload .tsub{background:var(--magenta);color:#fff}
-@keyframes ov{50%{background:var(--ink)}}
 
 /* fx */
 .pop{position:absolute;font:400 30px/1 var(--display);color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;white-space:nowrap;transform:translate(-50%,-50%);will-change:transform,opacity}
@@ -852,14 +834,8 @@ function buildWorld() {
     <button class="btn" id="bSnd" aria-label="Sound">${IC.snd}</button></div>`;
   world.appendChild(top);
   [1, 0].forEach(side => world.appendChild(buildLane(side)));
-  const mid = el('div'); mid.id = 'mid';
-  mid.innerHTML = `<div class="log l1"><b>${DECKS[1].name}</b><span></span></div>
-    <div class="timer"><span id="tm">0:00</span></div><div class="tsub" id="tmSub"></div>
-    <div class="log l0"><b>${DECKS[0].name}</b><span></span></div>`;
-  world.insertBefore(mid, world.children[2]);
   const fx = el('div'); fx.id = 'fx'; world.appendChild(fx);
-  N.fx = fx; N.mid = mid; N.tm = $('#tm'); N.tmSub = $('#tmSub');
-  N.log = [$('.l0 span', mid), $('.l1 span', mid)];
+  N.fx = fx;
   $('#bPause').onclick = () => { if (mode === 'fight') setPaused(!paused); };
   document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => setSpeed(+b.dataset.speed));
   $('#bSkip').onclick = () => { if (mode === 'fight') skipToEnd(); };
@@ -876,14 +852,14 @@ function buildLane(side) {
       <div class="chips">
         <span class="chip toxic">${IC.toxic}<b></b></span><span class="chip haste">${IC.haste}<b></b></span>
         <span class="chip slow">${IC.slow}<b></b></span><span class="chip freeze">${IC.freeze}<b></b></span></div>
-      <div class="pips"><small></small></div>
+      <div class="pips"></div>
     </div><div class="slot"></div>`;
   const n = N[side];
   Object.assign(n, {
     lane, droid: $('.droid', lane), shield: $('.shield', lane), shieldFill: $('.shield i', lane), shieldTxt: $('.shield b', lane),
     hp: $('.hp', lane), hpFill: $('.hp .fill', lane), hpLag: $('.hp .lag', lane), hpTxt: $('.hp span', lane),
     chips: { toxic: $('.chip.toxic', lane), haste: $('.chip.haste', lane), slow: $('.chip.slow', lane), freeze: $('.chip.freeze', lane) },
-    pips: $('.pips', lane), pipTxt: $('.pips small', lane), slot: $('.slot', lane), card: null,
+    pips: $('.pips', lane), slot: $('.slot', lane), card: null,
   });
   return lane;
 }
@@ -891,8 +867,7 @@ function buildLane(side) {
 function setPips(side, left, cycle) {
   const n = N[side], total = DECKS[side].cards.length;
   [...n.pips.querySelectorAll('.pip')].forEach(p => p.remove());
-  for (let i = 0; i < total; i++) { const p = el('i', 'pip' + (i < left ? ' live' : '')); n.pips.insertBefore(p, n.pipTxt); }
-  n.pipTxt.textContent = cycle ? 'Cycle ' + cycle : '';
+  for (let i = 0; i < total; i++) { const p = el('i', 'pip' + (i < left ? ' live' : '')); n.pips.appendChild(p); }
 }
 
 /* ---------- cards ---------- */
@@ -1044,12 +1019,6 @@ function processEvents() {
         break;
     }
   }
-  for (let i = 0; i < 2; i++) {
-    const m = msgs[i]; if (!m) continue;
-    if (m.name) N.log[i].textContent = m.name + (m.trig ? ' (combo)' : '') + ': ' + (m.parts.join(', ') || 'no effect');
-    else if (m.shuffle) N.log[i].textContent = 'Deck reshuffled';
-    msgs[i] = null;
-  }
 }
 
 /* ---------- per-frame view ---------- */
@@ -1086,10 +1055,6 @@ function updateView(dtReal) {
     setChip('freeze', fr > 0, fr.toFixed(1) + 's');
     n.droid.classList.toggle('frozen', fr > 0 && !sim.over);
   }
-  N.tm.textContent = fmtT(sim.t);
-  const left = E.OVERLOAD_AT - sim.t;
-  N.mid.classList.toggle('overload', left <= 0);
-  N.tmSub.textContent = left <= 0 ? 'Overload' : left <= 15 ? 'Overload in ' + Math.ceil(left) + 's' : '';
 }
 
 /* ---------- fight flow ---------- */
@@ -1104,7 +1069,6 @@ function startFight(keepSeed, ri) {
   sim = E.create(DECKS[0], DECKS[1], seed);
   evIdx = 0; msgs = [null, null]; firstMount = true; aclock = 0;
   for (let i = 0; i < 2; i++) { vm[i] = { hp: DECKS[i].maxHp, lag: DECKS[i].maxHp, lagT: 0, shield: 0 }; N[i].slot.replaceChildren(cardBack()); setPips(i, DECKS[i].cards.length, 0); }
-  N.log[0].textContent = 'Printing…'; N.log[1].textContent = 'Printing…';
   speed = speed || 1; setSpeed(speed); setPaused(false);
   sim.step(); processEvents(); firstMount = false;
   updateView(0);
@@ -1131,7 +1095,6 @@ function skipToEnd() {
   sim.runToEnd(); evIdx = sim.events.length;
   for (let i = 0; i < 2; i++) { const s = sim.sides[i]; vm[i].hp = s.hp; vm[i].lag = s.hp; vm[i].shield = s.shield; }
   const dead = sim.result; markDead(dead); updateView(0);
-  N.log[0].textContent = N.log[1].textContent = 'Skipped to the end';
   finish(true);
 }
 
@@ -1300,7 +1263,6 @@ addEventListener('resize', fit); addEventListener('orientationchange', fit); fit
 
 buildWorld();
 for (let i = 0; i < 2; i++) { vm[i] = { hp: DECKS[i].maxHp, lag: DECKS[i].maxHp, lagT: 0, shield: 0 }; N[i].slot.replaceChildren(cardBack()); setPips(i, DECKS[i].cards.length, 0); N[i].hpTxt.textContent = DECKS[i].maxHp + '/' + DECKS[i].maxHp; N[i].hpFill.style.width = '100%'; N[i].hpLag.style.width = '100%'; }
-N.log[0].textContent = 'Ready'; N.log[1].textContent = 'Ready';
 seed = newSeed(); showIntro();
 requestAnimationFrame(frame);
 window.__pd = { get sim() { return sim; }, startFight, setSpeed, skipToEnd, makeCard, setDeck(ids) { deckIds = ids; } };
