@@ -130,10 +130,10 @@ svg .fv{fill:var(--violet)} svg .fl{fill:var(--lime)} svg .fo{fill:var(--orange)
 .card.back span{font:400 22px var(--display);color:#fff;background:var(--ink);padding:6px 12px;border-radius:12px;text-shadow:2px 2px 0 var(--magenta)}
 
 /* fx */
-.pop{position:absolute;font:400 30px/1 var(--display);color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;white-space:nowrap;transform:translate(-50%,-50%);will-change:transform,opacity}
+.pop{z-index:42;position:absolute;font:400 30px/1 var(--display);color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;white-space:nowrap;transform:translate(-50%,-50%);will-change:transform,opacity}
 .pop.sm{font-size:19px;-webkit-text-stroke:5px var(--ink)}
 .pop.dmg{color:#ffe3ef} .pop.shd{color:var(--cyan)} .pop.rep{color:var(--lime)} .pop.tox{color:#c9a8ff} .pop.hst{color:var(--yellow)} .pop.frz{color:#aef3ff}
-.ring{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:6px solid var(--c,#fff)}
+.ring{z-index:42;position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:6px solid var(--c,#fff)}
 
 /* overlays */
 .ov{position:absolute;inset:0;z-index:50;background:rgba(20,16,44,.82);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;flex-direction:column;align-items:center;padding:56px 20px 24px;overflow:auto}
@@ -242,7 +242,7 @@ svg .fv{fill:var(--violet)} svg .fl{fill:var(--lime)} svg .fo{fill:var(--orange)
 
 /* resolve cinematic */
 #dim{position:absolute;inset:0;z-index:25;background:rgba(12,9,32,.74);opacity:0;pointer-events:none}
-.fxi{position:absolute;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;border:3px solid var(--ink);background:var(--c);display:grid;place-items:center;box-shadow:0 4px 0 var(--ink);will-change:transform,opacity}
+.fxi{z-index:45;position:absolute;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;border:3px solid var(--ink);background:var(--c);display:grid;place-items:center;box-shadow:0 4px 0 var(--ink);will-change:transform,opacity}
 .fxi svg{width:30px;height:30px;display:block;margin-top:-6px}
 .fxi b{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);font:400 16px/1 var(--display);color:#fff;-webkit-text-stroke:4.5px var(--ink);paint-order:stroke fill;white-space:nowrap}
 
@@ -970,8 +970,8 @@ function shake(amount) {
 }
 
 /* ---------- events ---------- */
-const T = { lift: 300, rest: 500, stagger: 90, fly: 500, land: 380, dim: 500, dimIn: 250 };
-const CENTER = { x: 209, y: 420, s: .92 };
+const T = { lift: 300, rest: 500, stagger: 140, pop: 220, wobble: 420, fly: 450, land: 380, dim: 500, dimIn: 250 };
+const CENTER = { y: 420, s: 1 };
 const FXI = {
   dmg: { c: 'var(--magenta)', ic: IC.dmg }, shield: { c: 'var(--cyan)', ic: IC.shield }, heal: { c: 'var(--lime)', ic: IC.heal },
   toxic: { c: 'var(--violet)', ic: IC.toxic }, haste: { c: 'var(--yellow)', ic: IC.haste }, slow: { c: '#c9b8ff', ic: IC.slow }, freeze: { c: '#aef3ff', ic: IC.freeze },
@@ -1079,17 +1079,24 @@ function finishBatch(b) {
   acc = 0; mode = 'fight';
 }
 
-function flyIcon(x, onArrive) {
+function flyIcon(x, cx, k, onArrive) {
   const d = FXI[x.d.kind], node = el('div', 'fxi', d.ic + '<b>' + x.d.text + '</b>');
-  node.style.cssText = '--c:' + d.c + ';left:' + CENTER.x + 'px;top:' + CENTER.y + 'px';
+  const sx = cx + k * 66, sy = CENTER.y - 20;
+  node.style.cssText = '--c:' + d.c + ';left:' + sx + 'px;top:' + sy + 'px';
   N.fx.appendChild(node);
-  const t = rectOf(N[x.d.to].droid), dx = t.x + t.w / 2 - CENTER.x, dy = t.y + t.h / 2 - CENTER.y;
+  const t = rectOf(N[x.d.to].droid), dx = t.x + t.w / 2 - sx, dy = t.y + t.h / 2 - sy;
+  const D = T.pop + T.wobble + T.fly, a = T.pop / D, b = (T.pop + T.wobble) / D, w = b - a;
+  beep(760, .07, 'triangle', .04, 200);
   animate(node, [
-    { transform: 'translate(0,0) scale(.2)', opacity: 0, offset: 0, easing: 'ease-out' },
-    { transform: 'translate(0,-24px) scale(1.25)', opacity: 1, offset: .26, easing: 'ease-in-out' },
-    { transform: 'translate(0,-14px) scale(1)', opacity: 1, offset: .4, easing: 'cubic-bezier(.5,0,.9,.5)' },
+    { transform: 'scale(.2)', opacity: 0, offset: 0, easing: 'cubic-bezier(.3,1.5,.5,1)' },
+    { transform: 'scale(1.35)', opacity: 1, offset: a * .65, easing: 'ease-in-out' },
+    { transform: 'scale(1)', opacity: 1, offset: a, easing: 'ease-in-out' },
+    { transform: 'translateY(-9px) rotate(-10deg) scale(1.1)', opacity: 1, offset: a + w * .25, easing: 'ease-in-out' },
+    { transform: 'translateY(0) rotate(10deg) scale(1.1)', opacity: 1, offset: a + w * .5, easing: 'ease-in-out' },
+    { transform: 'translateY(-6px) rotate(-6deg) scale(1.06)', opacity: 1, offset: a + w * .75, easing: 'ease-in-out' },
+    { transform: 'translateY(0) rotate(0deg) scale(1)', opacity: 1, offset: b, easing: 'cubic-bezier(.5,0,.9,.5)' },
     { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.7)', opacity: 1, offset: 1 },
-  ], { duration: T.fly, fill: 'forwards' }, () => { node.remove(); onArrive(); });
+  ], { duration: D, fill: 'forwards' }, () => { node.remove(); onArrive(); });
 }
 
 function cinematic(b, job, last, done) {
@@ -1099,7 +1106,7 @@ function cinematic(b, job, last, done) {
   N.fx.appendChild(g);
   const start = b.starts[side];
   if (start) mount(side, start); else oldEl.style.visibility = 'hidden';
-  const dx = CENTER.x - (r.x + r.w / 2), dy = CENTER.y - (r.y + r.h / 2);
+  const cx = r.x + r.w / 2, dx = 0, dy = CENTER.y - (r.y + r.h / 2);
   const atCenter = 'translate(' + dx + 'px,' + dy + 'px) scale(' + CENTER.s + ')';
   animate(g, [{ transform: 'translate(0,0) scale(1)' }, { transform: atCenter }], { duration: T.lift, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
   sfx.print();
@@ -1124,7 +1131,7 @@ function cinematic(b, job, last, done) {
     const shown = items.filter(x => x.d);
     if (!shown.length) return after(250, land);
     let pending = shown.length;
-    shown.forEach((x, i) => after(i * T.stagger, () => flyIcon(x, () => { applyEffect(x.e); if (--pending === 0) after(120, land); })));
+    shown.forEach((x, i) => after(i * T.stagger, () => flyIcon(x, cx, i - (shown.length - 1) / 2, () => { applyEffect(x.e); if (--pending === 0) after(120, land); })));
   });
 }
 
