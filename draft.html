@@ -65,7 +65,7 @@ svg .fv{fill:var(--violet)} svg .fl{fill:var(--lime)} svg .fo{fill:var(--orange)
 .lane{position:absolute;left:0;width:390px;display:flex;gap:10px}
 .lane[data-side="1"]{top:68px;height:370px;padding:64px 12px 6px;background:linear-gradient(180deg,rgba(255,61,139,.14),rgba(255,61,139,.05))}
 .lane[data-side="0"]{top:438px;height:406px;padding:12px 12px 34px;background:linear-gradient(180deg,rgba(39,211,234,.05),rgba(39,211,234,.15))}
-.who{width:146px;height:300px;flex:none;align-self:flex-start;display:flex;flex-direction:column;gap:6px}
+.who{position:relative;z-index:26;width:146px;height:300px;flex:none;align-self:flex-start;display:flex;flex-direction:column;gap:6px}
 .name{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--display);font-size:17px;color:#fff;line-height:1.1}
 .name small{font:900 12px var(--body);color:#b9b4e6}
 .droid{height:134px;position:relative;display:flex;justify-content:center;transition:transform .7s ease,filter .7s ease}
@@ -239,6 +239,12 @@ svg .fv{fill:var(--violet)} svg .fl{fill:var(--lime)} svg .fo{fill:var(--orange)
 .mrow .pc{grid-column:2;grid-row:1;font:400 24px/1 var(--display);text-align:right}
 .mrow .btn{grid-column:2;grid-row:2 / span 2;height:34px}
 .mlist{display:flex;flex-direction:column;gap:9px;width:100%;margin-top:10px}
+
+/* resolve cinematic */
+#dim{position:absolute;inset:0;z-index:25;background:rgba(12,9,32,.74);opacity:0;pointer-events:none}
+.fxi{position:absolute;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;border:3px solid var(--ink);background:var(--c);display:grid;place-items:center;box-shadow:0 4px 0 var(--ink);will-change:transform,opacity}
+.fxi svg{width:30px;height:30px;display:block;margin-top:-6px}
+.fxi b{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);font:400 16px/1 var(--display);color:#fff;-webkit-text-stroke:4.5px var(--ink);paint-order:stroke fill;white-space:nowrap}
 
 /* draft pick */
 .pick{background:rgba(20,16,44,.78);justify-content:flex-start;padding-top:70px;overflow:hidden}
@@ -754,6 +760,9 @@ const fmtT = t => { const s = Math.floor(t); return Math.floor(s / 60) + ':' + S
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const IC = {
+  dmg:    '<svg viewBox="0 0 24 24"><path d="M12 1.5l2.7 6.3 6.6-2.2-3.1 6.2 5.8 3.1-6.5 1.2.6 6.7-5.1-4.3-5.1 4.3.6-6.7L1.6 14.9l5.8-3.1L4.3 5.6l6.6 2.2z" fill="#fff" stroke="#1f1b3a" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  shield: '<svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V5z" fill="#fff" stroke="#1f1b3a" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  heal:   '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 3 11.5 3 8.3a4.6 4.6 0 0 1 9-1.4 4.6 4.6 0 0 1 9 1.4c0 3.2-2 7.2-9 12.7z" fill="#fff" stroke="#1f1b3a" stroke-width="1.8" stroke-linejoin="round"/></svg>',
   toxic:  '<svg viewBox="0 0 16 16"><path d="M8 1.2c3 3.8 5 5.9 5 8.6a5 5 0 0 1-10 0c0-2.7 2-4.8 5-8.6z" fill="#fff" stroke="#1f1b3a" stroke-width="1.6" stroke-linejoin="round"/></svg>',
   haste:  '<svg viewBox="0 0 16 16"><path d="M9.5 1 3.5 9H7l-1 6 6.5-8.4H8.7z" fill="#fff" stroke="#1f1b3a" stroke-width="1.6" stroke-linejoin="round"/></svg>',
   slow:   '<svg viewBox="0 0 16 16"><path d="M3 3.5l5 5 5-5M3 8.5l5 5 5-5" fill="none" stroke="#1f1b3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -846,9 +855,10 @@ function buildWorld() {
     <button class="btn" id="bSnd" aria-label="Sound">${IC.snd}</button></div>`;
   world.appendChild(top);
   [1, 0].forEach(side => world.appendChild(buildLane(side)));
+  const dim = el('div'); dim.id = 'dim'; world.appendChild(dim);
   const fx = el('div'); fx.id = 'fx'; world.appendChild(fx);
-  N.fx = fx;
-  $('#bPause').onclick = () => { if (mode === 'fight') setPaused(!paused); };
+  N.fx = fx; N.dim = dim;
+  $('#bPause').onclick = () => { if (mode === 'fight' || mode === 'resolve') setPaused(!paused); };
   document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => setSpeed(+b.dataset.speed));
   $('#bSnd').onclick = () => { soundOn = !soundOn; $('#bSnd').innerHTML = soundOn ? IC.snd : IC.mute; $('#bSnd').classList.toggle('off', !soundOn); };
 }
@@ -870,7 +880,7 @@ function buildLane(side) {
     lane, droid: $('.droid', lane), shield: $('.shield', lane), shieldFill: $('.shield i', lane), shieldTxt: $('.shield b', lane),
     hp: $('.hp', lane), hpFill: $('.hp .fill', lane), hpLag: $('.hp .lag', lane), hpTxt: $('.hp span', lane),
     chips: { toxic: $('.chip.toxic', lane), haste: $('.chip.haste', lane), slow: $('.chip.slow', lane), freeze: $('.chip.freeze', lane) },
-    gy: $('.gy', lane), dstack: $('.dstack', lane), slot: $('.slot', lane), card: null, deckN: -1, gyN: -1,
+    gy: $('.gy', lane), dstack: $('.dstack', lane), slot: $('.slot', lane), card: null, deckN: -1, gyN: -1, gyHold: 0,
   });
   return lane;
 }
@@ -927,23 +937,6 @@ const rectOf = node => {
   return { x: (r.left - s.left) / k, y: (r.top - s.top) / k, w: r.width / k, h: r.height / k };
 };
 
-function flyGhost(side, dest) {
-  const cardEl = N[side].card;
-  if (!cardEl || cardEl.classList.contains('back')) return;
-  const r = rectOf(cardEl), d = rectOf(N[dest].droid);
-  const g = cardEl.cloneNode(true); g.classList.add('ghost'); g.classList.remove('ready');
-  g.style.cssText = `inset:auto;left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
-  N.fx.appendChild(g);
-  const dx = d.x + d.w / 2 - (r.x + r.w / 2), dy = d.y + d.h / 2 - (r.y + r.h / 2);
-  const rot = (dest === side ? -1 : 1) * (side === 0 ? 1 : -1) * 16;
-  animate(g, [
-    { transform: 'translate(0,0) scale(1) rotate(0)', filter: 'brightness(1)', opacity: 1, offset: 0, easing: 'ease-out' },
-    { transform: 'translate(0,0) scale(1.05) rotate(0)', filter: 'brightness(1.4)', opacity: 1, offset: .2, easing: 'cubic-bezier(.5,0,.9,.55)' },
-    { transform: `translate(${dx}px,${dy}px) scale(.22) rotate(${rot}deg)`, filter: 'brightness(1.2)', opacity: 1, offset: .78 },
-    { transform: `translate(${dx}px,${dy}px) scale(.05) rotate(${rot}deg)`, filter: 'brightness(1.2)', opacity: 0, offset: 1 },
-  ], { duration: 600, fill: 'forwards' }, () => g.remove());
-}
-
 /* ---------- popups ---------- */
 function pop(side, text, cls, opts = {}) {
   const d = rectOf(N[side].droid);
@@ -977,67 +970,162 @@ function shake(amount) {
 }
 
 /* ---------- events ---------- */
-function addMsg(side, part) { if (msgs[side]) msgs[side].parts.push(part); }
+const T = { lift: 300, rest: 500, stagger: 90, fly: 500, land: 380, dim: 500, dimIn: 250 };
+const CENTER = { x: 209, y: 420, s: .92 };
+const FXI = {
+  dmg: { c: 'var(--magenta)', ic: IC.dmg }, shield: { c: 'var(--cyan)', ic: IC.shield }, heal: { c: 'var(--lime)', ic: IC.heal },
+  toxic: { c: 'var(--violet)', ic: IC.toxic }, haste: { c: 'var(--yellow)', ic: IC.haste }, slow: { c: '#c9b8ff', ic: IC.slow }, freeze: { c: '#aef3ff', ic: IC.freeze },
+};
 
-function processEvents() {
-  const evs = sim.events;
-  while (evIdx < evs.length) {
-    const ev = evs[evIdx++];
-    switch (ev.type) {
-      case 'cardStart': mount(ev.side, ev); break;
-      case 'cycle':
-        if (ev.cycle > 1) beep(300, .1, 'triangle', .03, 200);
-        break;
-      case 'play': {
-        const card = sim.sides[ev.side].deck.cards[ev.idx], dest = destSide(ev.side, card);
-        flyGhost(ev.side, dest); lunge(ev.side, dest);
-        msgs[ev.side] = { name: card.name, parts: [], trig: ev.triggered };
-        break;
-      }
-      case 'hit': {
-        addMsg(ev.src, ev.absorbed ? `${ev.amount} damage (${ev.absorbed} blocked)` : `${ev.amount} damage`);
-        after(IMPACT, () => {
-          const v = vm[ev.side]; v.shield = Math.max(0, v.shield - ev.absorbed); v.hp -= ev.hpLoss; v.lagT = aclock + 380;
-          hitFlash(ev.side);
-          if (ev.hpLoss > 0) pop(ev.side, '-' + ev.hpLoss, 'dmg');
-          if (ev.absorbed > 0) pop(ev.side, ev.hpLoss > 0 ? 'blocked ' + ev.absorbed : 'Blocked ' + ev.absorbed, 'shd', { sm: true, y: 78 });
-          if (ev.absorbed > 0 && ev.hpLoss === 0) ring(ev.side, 'var(--cyan)');
-          shake(ev.hpLoss + ev.absorbed * .5); ev.absorbed && !ev.hpLoss ? sfx.block() : sfx.hit(ev.amount);
-        });
-        break;
-      }
-      case 'shield':
-        addMsg(ev.side, `+${ev.amount} shield`);
-        after(IMPACT, () => { vm[ev.side].shield += ev.amount; ring(ev.side, 'var(--cyan)'); pop(ev.side, '+' + ev.amount, 'shd'); sfx.shield(); });
-        break;
-      case 'heal':
-        addMsg(ev.side, (ev.amount ? `+${ev.amount} repaired` : 'already full') + (ev.cleanse ? `, cleansed ${ev.cleanse} toxic` : ''));
-        after(IMPACT, () => { vm[ev.side].hp += ev.amount; vm[ev.side].lag = Math.max(vm[ev.side].lag, vm[ev.side].hp); if (ev.amount || ev.cleanse) { ring(ev.side, 'var(--lime)'); sfx.heal(); } if (ev.amount) pop(ev.side, '+' + ev.amount, 'rep'); if (ev.cleanse) pop(ev.side, 'cleansed ' + ev.cleanse, 'tox', { sm: true, y: 100 }); });
-        break;
-      case 'status': {
-        const who = ev.kind === 'haste' ? ev.side : ev.src;
-        const label = { toxic: `${ev.v} toxic`, haste: `timer +${Math.round(ev.v * 100)}% for ${ev.dur}s`, slow: `their timer -${Math.round(ev.v * 100)}% for ${ev.dur}s`, freeze: `froze them ${ev.dur}s` }[ev.kind];
-        addMsg(who, label);
-        after(IMPACT, () => {
-          const t = { toxic: ['+' + ev.v + ' toxic', 'tox', ev.side, sfx.toxic], haste: ['Haste', 'hst', ev.side, sfx.haste], slow: ['Slowed', 'tox', ev.side, sfx.freeze], freeze: ['Frozen', 'frz', ev.side, sfx.freeze] }[ev.kind];
-          pop(t[2], t[0], t[1], { sm: true }); ring(t[2], ev.kind === 'haste' ? 'var(--yellow)' : ev.kind === 'toxic' ? 'var(--violet)' : 'var(--cyan)'); t[3]();
-        });
-        break;
-      }
-      case 'toxic': {
-        const v = vm[ev.side]; v.hp -= ev.amount; v.lagT = aclock + 380;
-        pop(ev.side, '-' + ev.amount, 'tox', { sm: true, y: 100 }); sfx.tick(); hitFlash(ev.side);
-        break;
-      }
-      case 'overload':
-        vm[0].hp -= ev.amount; vm[1].hp -= ev.amount; vm[0].lagT = vm[1].lagT = aclock + 380;
-        pop(0, '-' + ev.amount, 'dmg', { sm: true, y: 100 }); pop(1, '-' + ev.amount, 'dmg', { sm: true, y: 100 }); shake(ev.amount * 2); sfx.tick();
-        break;
-      case 'end':
-        after(IMPACT + 350, () => finish(false));
-        break;
+function describe(ev) {
+  switch (ev.type) {
+    case 'hit': return ev.amount > 0 ? { kind: 'dmg', to: ev.side, text: String(ev.amount) } : null;
+    case 'shield': return ev.amount > 0 ? { kind: 'shield', to: ev.side, text: '+' + ev.amount } : null;
+    case 'heal': return ev.amount > 0 || ev.cleanse > 0 ? { kind: 'heal', to: ev.side, text: ev.amount > 0 ? '+' + ev.amount : 'clean' } : null;
+    case 'status':
+      if (ev.kind === 'toxic') return ev.v > 0 ? { kind: 'toxic', to: ev.side, text: '+' + ev.v } : null;
+      if (ev.kind === 'haste') return { kind: 'haste', to: ev.side, text: '+' + Math.round(ev.v * 100) + '%' };
+      if (ev.kind === 'slow') return { kind: 'slow', to: ev.side, text: '-' + Math.round(ev.v * 100) + '%' };
+      return { kind: 'freeze', to: ev.side, text: ev.dur + 's' };
+  }
+  return null;
+}
+
+function applyEffect(ev) {
+  switch (ev.type) {
+    case 'hit': {
+      const v = vm[ev.side]; v.shield = Math.max(0, v.shield - ev.absorbed); v.hp -= ev.hpLoss; v.lagT = aclock + 380;
+      hitFlash(ev.side);
+      if (ev.hpLoss > 0) pop(ev.side, '-' + ev.hpLoss, 'dmg');
+      if (ev.absorbed > 0) pop(ev.side, ev.hpLoss > 0 ? 'blocked ' + ev.absorbed : 'Blocked ' + ev.absorbed, 'shd', { sm: true, y: 78 });
+      if (ev.absorbed > 0 && ev.hpLoss === 0) ring(ev.side, 'var(--cyan)');
+      shake(ev.hpLoss + ev.absorbed * .5); ev.absorbed && !ev.hpLoss ? sfx.block() : sfx.hit(ev.amount);
+      break;
+    }
+    case 'shield':
+      vm[ev.side].shield += ev.amount;
+      if (ev.amount > 0) { ring(ev.side, 'var(--cyan)'); pop(ev.side, '+' + ev.amount, 'shd'); sfx.shield(); }
+      break;
+    case 'heal':
+      vm[ev.side].hp += ev.amount; vm[ev.side].lag = Math.max(vm[ev.side].lag, vm[ev.side].hp);
+      if (ev.amount || ev.cleanse) { ring(ev.side, 'var(--lime)'); sfx.heal(); }
+      if (ev.amount) pop(ev.side, '+' + ev.amount, 'rep');
+      if (ev.cleanse) pop(ev.side, 'cleansed ' + ev.cleanse, 'tox', { sm: true, y: 100 });
+      break;
+    case 'status': {
+      const t = { toxic: ['+' + ev.v + ' toxic', 'tox', ev.side, sfx.toxic], haste: ['Haste', 'hst', ev.side, sfx.haste], slow: ['Slowed', 'tox', ev.side, sfx.freeze], freeze: ['Frozen', 'frz', ev.side, sfx.freeze] }[ev.kind];
+      pop(t[2], t[0], t[1], { sm: true }); ring(t[2], ev.kind === 'haste' ? 'var(--yellow)' : ev.kind === 'toxic' ? 'var(--violet)' : 'var(--cyan)'); t[3]();
+      break;
     }
   }
+}
+
+function applyTail(ev) {
+  switch (ev.type) {
+    case 'toxic': {
+      const v = vm[ev.side]; v.hp -= ev.amount; v.lagT = aclock + 380;
+      pop(ev.side, '-' + ev.amount, 'tox', { sm: true, y: 100 }); sfx.tick(); hitFlash(ev.side);
+      break;
+    }
+    case 'overload':
+      vm[0].hp -= ev.amount; vm[1].hp -= ev.amount; vm[0].lagT = vm[1].lagT = aclock + 380;
+      pop(0, '-' + ev.amount, 'dmg', { sm: true, y: 100 }); pop(1, '-' + ev.amount, 'dmg', { sm: true, y: 100 }); shake(ev.amount * 2); sfx.tick();
+      break;
+    case 'end':
+      after(IMPACT + 350, () => finish(false));
+      break;
+  }
+}
+
+const belongs = (e, p) => e.idx === p.idx && (e.type === 'hit' ? e.src === p.side
+  : e.type === 'status' ? (e.kind === 'haste' ? e.side === p.side : e.src === p.side)
+  : (e.type === 'shield' || e.type === 'heal') && e.side === p.side);
+
+function processEvents() {
+  const evs = sim.events.slice(evIdx); evIdx = sim.events.length;
+  const plays = evs.filter(e => e.type === 'play');
+  const batch = { jobs: plays.map(p => ({ side: p.side, card: sim.sides[p.side].deck.cards[p.idx], effects: evs.filter(e => belongs(e, p)) })), tail: [], starts: [null, null] };
+  for (const ev of evs) {
+    if (ev.type === 'cycle') { if (ev.cycle > 1) beep(300, .1, 'triangle', .03, 200); }
+    else if (ev.type === 'cardStart') { if (plays.length) batch.starts[ev.side] = ev; else mount(ev.side, ev); }
+    else if (ev.type === 'toxic' || ev.type === 'overload' || ev.type === 'end') { if (plays.length) batch.tail.push(ev); else applyTail(ev); }
+  }
+  if (plays.length) startBatch(batch);
+}
+
+function lockCard(c) {
+  c._locked = true;
+  c._cells.forEach(x => { x.style.width = '100%'; });
+  c._time.textContent = '0.0s';
+  c.classList.remove('ready', 'frozen');
+}
+
+function startBatch(b) {
+  mode = 'resolve';
+  b.jobs.forEach(j => { N[j.side].gyHold++; lockCard(N[j.side].card); });
+  animate(N.dim, [{ opacity: 0 }, { opacity: 1 }], { duration: T.dimIn, fill: 'forwards' });
+  let i = 0;
+  const next = () => {
+    if (i >= b.jobs.length) return finishBatch(b);
+    const last = i === b.jobs.length - 1;
+    cinematic(b, b.jobs[i++], last, next);
+  };
+  next();
+}
+
+function finishBatch(b) {
+  b.tail.forEach(applyTail);
+  for (let i = 0; i < 2; i++) { vm[i].hp = sim.sides[i].hp; vm[i].shield = sim.sides[i].shield; }
+  acc = 0; mode = 'fight';
+}
+
+function flyIcon(x, onArrive) {
+  const d = FXI[x.d.kind], node = el('div', 'fxi', d.ic + '<b>' + x.d.text + '</b>');
+  node.style.cssText = '--c:' + d.c + ';left:' + CENTER.x + 'px;top:' + CENTER.y + 'px';
+  N.fx.appendChild(node);
+  const t = rectOf(N[x.d.to].droid), dx = t.x + t.w / 2 - CENTER.x, dy = t.y + t.h / 2 - CENTER.y;
+  animate(node, [
+    { transform: 'translate(0,0) scale(.2)', opacity: 0, offset: 0, easing: 'ease-out' },
+    { transform: 'translate(0,-24px) scale(1.25)', opacity: 1, offset: .26, easing: 'ease-in-out' },
+    { transform: 'translate(0,-14px) scale(1)', opacity: 1, offset: .4, easing: 'cubic-bezier(.5,0,.9,.5)' },
+    { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.7)', opacity: 1, offset: 1 },
+  ], { duration: T.fly, fill: 'forwards' }, () => { node.remove(); onArrive(); });
+}
+
+function cinematic(b, job, last, done) {
+  const side = job.side, n = N[side], oldEl = n.card, r = rectOf(oldEl);
+  const g = oldEl.cloneNode(true); g.classList.add('ghost');
+  g.style.cssText = 'inset:auto;left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px';
+  N.fx.appendChild(g);
+  const start = b.starts[side];
+  if (start) mount(side, start); else oldEl.style.visibility = 'hidden';
+  const dx = CENTER.x - (r.x + r.w / 2), dy = CENTER.y - (r.y + r.h / 2);
+  const atCenter = 'translate(' + dx + 'px,' + dy + 'px) scale(' + CENTER.s + ')';
+  animate(g, [{ transform: 'translate(0,0) scale(1)' }, { transform: atCenter }], { duration: T.lift, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+  sfx.print();
+
+  function land() {
+    const gy = rectOf(n.gy), ldx = gy.x + gy.w / 2 - (r.x + r.w / 2), ldy = gy.y + 24 - (r.y + r.h / 2);
+    if (last) animate(N.dim, [{ opacity: 1 }, { opacity: 0 }], { duration: T.dim, fill: 'forwards' });
+    animate(g, [
+      { transform: atCenter, opacity: 1, offset: 0 },
+      { transform: 'translate(' + ldx + 'px,' + ldy + 'px) scale(' + (28 / r.w) + ')', opacity: 1, offset: .8 },
+      { transform: 'translate(' + ldx + 'px,' + ldy + 'px) scale(' + (28 / r.w) + ')', opacity: 0, offset: 1 },
+    ], { duration: T.land, easing: 'cubic-bezier(.5,0,.8,.4)', fill: 'forwards' }, () => {
+      g.remove(); n.gyHold--;
+      if (last) after(Math.max(0, T.dim - T.land), done); else done();
+    });
+  }
+
+  after(T.lift + T.rest, () => {
+    lunge(side, destSide(side, job.card));
+    const items = job.effects.map(e => ({ e, d: describe(e) }));
+    items.filter(x => !x.d).forEach(x => applyEffect(x.e));
+    const shown = items.filter(x => x.d);
+    if (!shown.length) return after(250, land);
+    let pending = shown.length;
+    shown.forEach((x, i) => after(i * T.stagger, () => flyIcon(x, () => { applyEffect(x.e); if (--pending === 0) after(120, land); })));
+  });
 }
 
 /* ---------- per-frame view ---------- */
@@ -1046,10 +1134,10 @@ function updateView(dtReal) {
   for (let i = 0; i < 2; i++) {
     const s = sim.sides[i], n = N[i], v = vm[i], a = s.active;
     const c = n.card;
-    const rem = a ? s.bag.length - s.pos : Math.max(0, s.bag.length - 1), grave = a ? Math.max(0, s.pos - 1) : 0;
+    const rem = a ? s.bag.length - s.pos : Math.max(0, s.bag.length - 1), grave = a ? Math.max(0, s.pos - 1 - n.gyHold) : 0;
     if (n.deckN !== rem) { n.deckN = rem; renderStack(i, rem); }
     if (n.gyN !== grave) { n.gyN = grave; renderGrave(i, grave); }
-    if (c && a && !c.classList.contains('back')) {
+    if (c && a && !c._locked && !c.classList.contains('back')) {
       const p = a.progress, cost = a.card.cost;
       for (let k = 0; k < c._cells.length; k++) c._cells[k].style.width = (clamp(p - k, 0, 1) * 100) + '%';
       c._time.textContent = Math.max(0, cost - p).toFixed(1) + 's';
@@ -1227,12 +1315,12 @@ function showResult(tab = 0) {
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
-  if (sim && (mode === 'fight' || mode === 'result' || mode === 'draft') && !paused) {
+  if (sim && (mode === 'fight' || mode === 'result' || mode === 'draft' || mode === 'resolve') && !paused) {
     runLater(dt * 1000 * speed);
     if (mode === 'fight' && !sim.over) {
       acc += dt * speed;
-      while (acc >= E.DT && !sim.over && !sim.draftPending) { sim.step(); acc -= E.DT; processEvents(); }
-      if (sim.draftPending) beginDraft();
+      while (acc >= E.DT && !sim.over && !sim.draftPending && mode === 'fight') { sim.step(); acc -= E.DT; processEvents(); }
+      if (sim.draftPending && mode === 'fight') beginDraft();
     }
     if (sim.over && evIdx < sim.events.length) processEvents();
   }
