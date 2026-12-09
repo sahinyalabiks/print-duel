@@ -304,6 +304,8 @@ const Engine = (() => {
     C('shutter', 'Riot shutter', 'shield', 3, [{ k: 'shield', v: 6 }], [{ when: { prev: 'attack' }, fx: [{ k: 'shield', v: 5 }] }], [{ type: 'attack' }]),
     C('bulk', 'Bulk order', 'shield', 4, [{ k: 'shield', v: 10 }]),
     C('crusher', 'Crate crusher', 'attack', 3, [{ k: 'dmg', v: 5, per: 'myShield', mul: 1 }], [], [{ type: 'shield' }]),
+    C('solvent', 'Solvent spray', 'attack', 3, [{ k: 'dmg', v: 2, strip: true }]),
+    C('holepunch', 'Hole punch', 'attack', 2, [{ k: 'dmg', v: 5, pierce: true }]),
     C('shake', 'Shake machine', 'attack', 3, [{ k: 'dmg', v: 7 }], [{ when: { prev: 'shield' }, fx: [{ k: 'dmg', v: 7 }] }], [{ type: 'shield' }]),
     C('rushprint', 'Rush print', 'tempo', 1, [{ k: 'haste', v: 0.5, d: 2 }]),
     C('espresso', 'Espresso shot', 'tempo', 2, [{ k: 'haste', v: 0.4, d: 5 }]),
@@ -329,6 +331,8 @@ const Engine = (() => {
   function fxText(f) {
     switch (f.k) {
       case 'dmg':
+        if (f.strip) return 'Strip all their shield and deal that much damage' + (f.v ? ', plus ' + f.v : '');
+        if (f.pierce) return 'Deal ' + f.v + ', ignores shield';
         if (f.per) { const what = f.per === 'foeToxic' ? 'their toxic' : 'your shield'; return 'Deal ' + (f.v ? f.v + ' plus ' : '') + (f.mul === 1 ? 'damage equal to ' : fmt(f.mul) + '× ') + what; }
         return 'Deal ' + f.v + (f.grow ? ', +' + f.grow + ' each time printed' : '');
       case 'shield': return 'Gain ' + f.v + ' shield';
@@ -432,7 +436,13 @@ const Engine = (() => {
           emit({ type: 'status', side: 1 - si, kind: 'freeze', dur: f.d, idx, src: si });
         }
       } else {
-        if (f.k === 'dmg' && f.v > 0) { st.amount += f.v; me.tot.dmg += f.v; hurt(1 - si, f.v, false, si, 'direct', idx); }
+        if (f.k === 'dmg') {
+          if (f.strip && foe.shield > 0) {
+            const g = foe.shield; foe.shield = 0; foe.hp -= g; st.amount += g; me.tot.dmg += g;
+            emit({ type: 'hit', side: 1 - si, src: si, kind: 'strip', idx, amount: g, absorbed: g, hpLoss: g });
+          }
+          if (f.v > 0) { st.amount += f.v; me.tot.dmg += f.v; hurt(1 - si, f.v, !!f.pierce, si, 'direct', idx); }
+        }
         else if (f.k === 'toxic') {
           const g = Math.min(TOXIC_CAP - foe.toxic, f.v); foe.toxic += g; st.amount += g;
           emit({ type: 'status', side: 1 - si, kind: 'toxic', v: g, total: foe.toxic, idx, src: si });
@@ -664,6 +674,19 @@ const ART = (() => {
       </g>
       <path class="n" d="M44,20 V66" style="stroke:#fff;stroke-width:3;stroke-linecap:round;opacity:.6"/>
       <circle class="fc s" cx="92" cy="20" r="4"/><circle class="fc s" cx="100" cy="36" r="3"/><circle class="fc s" cx="22" cy="30" r="4"/><circle class="fc s" cx="26" cy="54" r="3"/>`),
+    solvent: card(`
+      <path class="fc s" d="M62,6 h38 v22 q0,16 -19,24 q-19,-8 -19,-24 Z" style="stroke-width:3.5"/>
+      <path class="n s" d="M72,22 l8,6 l-6,6 l10,8" style="stroke-width:3"/>
+      <g transform="rotate(-18 34 50)"><rect class="fl s" x="16" y="34" width="30" height="40" rx="7"/><rect class="fg2 s" x="22" y="20" width="18" height="16" rx="3"/><rect class="fm s" x="14" y="12" width="26" height="9" rx="3"/><rect class="fy s" x="21" y="46" width="16" height="14" rx="2"/></g>
+      <circle class="fl s" cx="52" cy="36" r="4"/><circle class="fl s" cx="60" cy="46" r="3"/><circle class="fl s" cx="48" cy="48" r="2.5"/>`),
+    holepunch: card(`
+      <rect class="fg2 s" x="16" y="52" width="88" height="22" rx="5"/>
+      <rect class="fm s" x="22" y="26" width="76" height="28" rx="6"/>
+      <rect class="fg s" x="84" y="14" width="22" height="14" rx="4"/>
+      <circle class="s" cx="40" cy="64" r="6" style="fill:var(--ink)"/><circle class="s" cx="60" cy="64" r="6" style="fill:var(--ink)"/>
+      <path class="n s" d="M30,38 H80" style="stroke-width:3;stroke:#fff;opacity:.6"/>
+      <path class="fc s" d="M60,4 h22 v10 q0,10 -11,14 q-11,-4 -11,-14 Z" style="stroke-width:2.5"/>
+      <circle class="fy s" cx="96" cy="48" r="3"/><circle class="fy s" cx="102" cy="40" r="2.5"/>`),
     shake: card(`
       <g transform="rotate(9 60 44)">
         <rect class="fo s" x="34" y="8" width="52" height="70" rx="7"/>
@@ -1001,8 +1024,9 @@ function applyEffect(ev) {
       const v = vm[ev.side]; v.shield = Math.max(0, v.shield - ev.absorbed); v.hp -= ev.hpLoss; v.lagT = aclock + 380;
       hitFlash(ev.side);
       if (ev.hpLoss > 0) pop(ev.side, '-' + ev.hpLoss, 'dmg');
-      if (ev.absorbed > 0) pop(ev.side, ev.hpLoss > 0 ? 'blocked ' + ev.absorbed : 'Blocked ' + ev.absorbed, 'shd', { sm: true, y: 78 });
-      if (ev.absorbed > 0 && ev.hpLoss === 0) ring(ev.side, 'var(--cyan)');
+      if (ev.absorbed > 0 && ev.kind === 'strip') pop(ev.side, 'Shield broken', 'shd', { sm: true, y: 78 });
+      else if (ev.absorbed > 0) pop(ev.side, ev.hpLoss > 0 ? 'blocked ' + ev.absorbed : 'Blocked ' + ev.absorbed, 'shd', { sm: true, y: 78 });
+      if (ev.absorbed > 0 && ev.hpLoss === 0 && ev.kind !== 'strip') ring(ev.side, 'var(--cyan)');
       shake(ev.hpLoss + ev.absorbed * .5); ev.absorbed && !ev.hpLoss ? sfx.block() : sfx.hit(ev.amount);
       break;
     }
