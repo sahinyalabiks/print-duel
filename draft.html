@@ -62,10 +62,10 @@ svg .fv{fill:var(--violet)} svg .fl{fill:var(--lime)} svg .fo{fill:var(--orange)
 .btn.off{opacity:.55}
 
 /* lanes */
-.lane{position:absolute;left:0;width:390px;height:326px;padding:12px 12px 10px;display:flex;gap:10px}
-.lane[data-side="1"]{top:68px;background:linear-gradient(180deg,rgba(255,61,139,.14),rgba(255,61,139,.05))}
-.lane[data-side="0"]{top:504px;background:linear-gradient(180deg,rgba(39,211,234,.05),rgba(39,211,234,.15))}
-.who{width:146px;flex:none;display:flex;flex-direction:column;gap:6px}
+.lane{position:absolute;left:0;width:390px;display:flex;gap:10px}
+.lane[data-side="1"]{top:68px;height:370px;padding:64px 12px 6px;background:linear-gradient(180deg,rgba(255,61,139,.14),rgba(255,61,139,.05))}
+.lane[data-side="0"]{top:438px;height:406px;padding:12px 12px 34px;background:linear-gradient(180deg,rgba(39,211,234,.05),rgba(39,211,234,.15))}
+.who{width:146px;height:300px;flex:none;align-self:flex-start;display:flex;flex-direction:column;gap:6px}
 .name{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--display);font-size:17px;color:#fff;line-height:1.1}
 .name small{font:900 12px var(--body);color:#b9b4e6}
 .droid{height:134px;position:relative;display:flex;justify-content:center;transition:transform .7s ease,filter .7s ease}
@@ -96,14 +96,14 @@ svg .fv{fill:var(--violet)} svg .fl{fill:var(--lime)} svg .fo{fill:var(--orange)
 .chip.on{display:inline-flex}
 .chip svg{width:12px;height:12px;flex:none}
 .chip.toxic{background:var(--violet)} .chip.haste{background:var(--yellow)} .chip.slow{background:#c9b8ff} .chip.freeze{background:var(--cyan)}
-.pips{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-top:auto}
-.pip{width:6px;height:12px;border-radius:2px;border:1.5px solid rgba(238,243,240,.4)}
-.pip.live{background:var(--paper);border-color:var(--paper)}
-.pips.flash{animation:pipflash .5s}
-@keyframes pipflash{0%,100%{filter:none}50%{filter:brightness(2) drop-shadow(0 0 6px var(--yellow))}}
 
 /* cards */
-.slot{position:relative;width:212px;height:300px;flex:none}
+.slotwrap{position:relative;width:212px;height:300px;flex:none;align-self:flex-start;isolation:isolate}
+.slot,.dstack{position:absolute;inset:0}
+.slot .card{box-shadow:none}
+.dcard{position:absolute;inset:0;border-radius:18px;border:3px solid #5a5296;background:var(--ink)}
+.gy{position:relative;height:52px;margin-top:auto}
+.gcard{position:absolute;left:50%;margin-left:-14px;width:28px;height:40px;border-radius:5px;border:2px solid #5a5296;background:var(--ink)}
 .card{--tc:var(--magenta);position:absolute;inset:0;padding:10px;border-radius:18px;background:var(--paper);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--tc);display:flex;flex-direction:column;gap:8px;color:var(--ink);overflow:hidden}
 .card.t-attack{--tc:var(--magenta)} .card.t-shield{--tc:var(--cyan)} .card.t-tempo{--tc:var(--yellow)} .card.t-toxic{--tc:var(--violet)} .card.t-heal{--tc:var(--lime)}
 .card.ghost{z-index:40;overflow:visible}
@@ -863,22 +863,31 @@ function buildLane(side) {
       <div class="chips">
         <span class="chip toxic">${IC.toxic}<b></b></span><span class="chip haste">${IC.haste}<b></b></span>
         <span class="chip slow">${IC.slow}<b></b></span><span class="chip freeze">${IC.freeze}<b></b></span></div>
-      <div class="pips"></div>
-    </div><div class="slot"></div>`;
+      <div class="gy"></div>
+    </div><div class="slotwrap"><div class="dstack"></div><div class="slot"></div></div>`;
   const n = N[side];
   Object.assign(n, {
     lane, droid: $('.droid', lane), shield: $('.shield', lane), shieldFill: $('.shield i', lane), shieldTxt: $('.shield b', lane),
     hp: $('.hp', lane), hpFill: $('.hp .fill', lane), hpLag: $('.hp .lag', lane), hpTxt: $('.hp span', lane),
     chips: { toxic: $('.chip.toxic', lane), haste: $('.chip.haste', lane), slow: $('.chip.slow', lane), freeze: $('.chip.freeze', lane) },
-    pips: $('.pips', lane), slot: $('.slot', lane), card: null,
+    gy: $('.gy', lane), dstack: $('.dstack', lane), slot: $('.slot', lane), card: null, deckN: -1, gyN: -1,
   });
   return lane;
 }
 
-function setPips(side, left, cycle) {
-  const n = N[side], total = DECKS[side].cards.length;
-  [...n.pips.querySelectorAll('.pip')].forEach(p => p.remove());
-  for (let i = 0; i < total; i++) { const p = el('i', 'pip' + (i < left ? ' live' : '')); n.pips.appendChild(p); }
+function renderStack(side, n) {
+  const box = N[side].dstack, dir = side === 0 ? 1 : -1, peek = n ? Math.max(2, Math.min(6, 60 / n)) : 0;
+  box.replaceChildren();
+  for (let k = 0; k < n; k++) {
+    const d = el('div', 'dcard');
+    d.style.transform = 'translateY(' + (dir * (k + 1) * peek) + 'px)'; d.style.zIndex = -(k + 1);
+    box.appendChild(d);
+  }
+}
+function renderGrave(side, n) {
+  const box = N[side].gy, peek = n > 1 ? Math.min(3, 12 / (n - 1)) : 0;
+  box.replaceChildren();
+  for (let k = 0; k < n; k++) { const g = el('i', 'gcard'); g.style.top = (k * peek) + 'px'; box.appendChild(g); }
 }
 
 /* ---------- cards ---------- */
@@ -900,7 +909,6 @@ function mount(side, ev) {
   const s = sim.sides[side], card = s.deck.cards[ev.idx];
   const node = makeCard(card, s.lastType);
   N[side].slot.replaceChildren(node); N[side].card = node;
-  setPips(side, ev.left, ev.cycle);
   if (!firstMount) {
     animate(node, [{ clipPath: 'inset(0 0 100% 0)', transform: 'translateY(-20px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'translateY(0)' }],
       { duration: 380, delay: 140, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)', skipReduced: true });
@@ -978,7 +986,7 @@ function processEvents() {
     switch (ev.type) {
       case 'cardStart': mount(ev.side, ev); break;
       case 'cycle':
-        if (ev.cycle > 1) { N[ev.side].pips.classList.remove('flash'); void N[ev.side].pips.offsetWidth; N[ev.side].pips.classList.add('flash'); beep(300, .1, 'triangle', .03, 200); msgs[ev.side] = msgs[ev.side] || { name: null, parts: [] }; msgs[ev.side].shuffle = true; }
+        if (ev.cycle > 1) beep(300, .1, 'triangle', .03, 200);
         break;
       case 'play': {
         const card = sim.sides[ev.side].deck.cards[ev.idx], dest = destSide(ev.side, card);
@@ -1038,6 +1046,9 @@ function updateView(dtReal) {
   for (let i = 0; i < 2; i++) {
     const s = sim.sides[i], n = N[i], v = vm[i], a = s.active;
     const c = n.card;
+    const rem = a ? s.bag.length - s.pos : Math.max(0, s.bag.length - 1), grave = a ? Math.max(0, s.pos - 1) : 0;
+    if (n.deckN !== rem) { n.deckN = rem; renderStack(i, rem); }
+    if (n.gyN !== grave) { n.gyN = grave; renderGrave(i, grave); }
     if (c && a && !c.classList.contains('back')) {
       const p = a.progress, cost = a.card.cost;
       for (let k = 0; k < c._cells.length; k++) c._cells[k].style.width = (clamp(p - k, 0, 1) * 100) + '%';
@@ -1081,15 +1092,13 @@ function offer(n) {
   return out.sort(() => Math.random() - .5);
 }
 
-function refreshPips(side) { const s = sim.sides[side]; setPips(side, s.bag.length - s.pos, s.cycle); }
-
 function startFight() {
   cancelAll(); hideOverlays(); draft = null;
   seed = newSeed(); rivalRand = E.rng(seed ^ 0x9e3779b9);
   setupDecks(); buildWorld();
   sim = E.create(DECKS[0], DECKS[1], seed); sim.draftEvery = E.DRAFT_EVERY;
   evIdx = 0; msgs = [null, null]; firstMount = true; aclock = 0; acc = 0;
-  for (let i = 0; i < 2; i++) { vm[i] = { hp: DECKS[i].maxHp, lag: DECKS[i].maxHp, lagT: 0, shield: 0 }; N[i].slot.replaceChildren(cardBack()); setPips(i, 0, 0); }
+  for (let i = 0; i < 2; i++) { vm[i] = { hp: DECKS[i].maxHp, lag: DECKS[i].maxHp, lagT: 0, shield: 0 }; N[i].slot.replaceChildren(cardBack()); }
   for (let k = 0; k < E.RIVAL_START; k++) sim.addCard(1, randomOf(POOL, rivalRand));
   speed = speed || 1; setSpeed(speed); setPaused(false);
   updateView(0);
@@ -1113,9 +1122,9 @@ function beginFight() {
 function beginDraft() {
   sim.draftPending = false; mode = 'draft';
   const theirs = randomOf(POOL, rivalRand);
-  sim.addCard(1, theirs); refreshPips(1);
+  sim.addCard(1, theirs);
   showPick(offer(2), { title: 'Pick a card', timed: true, note: DECKS[1].name + ' picked ' + theirs.name }, card => {
-    sim.addCard(0, card); refreshPips(0); hideOverlays(); acc = 0; mode = 'fight';
+    sim.addCard(0, card); hideOverlays(); acc = 0; mode = 'fight';
   });
 }
 
@@ -1249,7 +1258,7 @@ function fit() {
 addEventListener('resize', fit); addEventListener('orientationchange', fit); fit();
 
 buildWorld();
-for (let i = 0; i < 2; i++) { vm[i] = { hp: DECKS[i].maxHp, lag: DECKS[i].maxHp, lagT: 0, shield: 0 }; N[i].slot.replaceChildren(cardBack()); setPips(i, DECKS[i].cards.length, 0); N[i].hpTxt.textContent = DECKS[i].maxHp + '/' + DECKS[i].maxHp; N[i].hpFill.style.width = '100%'; N[i].hpLag.style.width = '100%'; }
+for (let i = 0; i < 2; i++) { vm[i] = { hp: DECKS[i].maxHp, lag: DECKS[i].maxHp, lagT: 0, shield: 0 }; N[i].slot.replaceChildren(cardBack()); N[i].hpTxt.textContent = DECKS[i].maxHp + '/' + DECKS[i].maxHp; N[i].hpFill.style.width = '100%'; N[i].hpLag.style.width = '100%'; }
 seed = newSeed(); showIntro();
 requestAnimationFrame(frame);
 window.__pd = { get sim() { return sim; }, startFight, setSpeed, makeCard };
