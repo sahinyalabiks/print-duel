@@ -1,0 +1,1260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Print duel: draft</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Print duel">
+<meta name="theme-color" content="#221f47">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Titan+One&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1f1b3a; --paper:#eef3f0; --cyan:#27d3ea; --magenta:#ff3d8b; --yellow:#ffcb2e; --violet:#9c6bff;
+  --lime:#a6e36b; --orange:#ff8a3d; --steel:#9aa3c7; --steel2:#6f77a3;
+  --bg:#221f47; --desk:#d8d4ee; --desk-ink:#2a2550;
+  --display:"Titan One","Arial Black",Impact,sans-serif;
+  --body:"Nunito","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --desk:#100e24; --desk-ink:#cfcaf2; } }
+:root[data-theme="dark"]{ --desk:#100e24; --desk-ink:#cfcaf2; }
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+html,body{touch-action:manipulation;overscroll-behavior:none}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;height:100%;background:var(--desk);color:var(--desk-ink);font-family:var(--body);overflow:hidden;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+
+svg .s{stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+svg .n{fill:none}
+svg .fp{fill:var(--paper)} svg .fc{fill:var(--cyan)} svg .fm{fill:var(--magenta)} svg .fy{fill:var(--yellow)}
+svg .fv{fill:var(--violet)} svg .fl{fill:var(--lime)} svg .fo{fill:var(--orange)} svg .fg{fill:var(--steel)} svg .fg2{fill:var(--steel2)}
+
+#fit{position:relative;flex:none}
+#frame{position:absolute;left:0;top:0;transform-origin:0 0;padding:12px;border-radius:54px;background:#0c0a1d;box-shadow:0 0 0 2px #3a3560,0 30px 60px rgba(0,0,0,.4)}
+#screen{position:relative;width:390px;height:844px;overflow:hidden;border-radius:42px;background-color:var(--bg);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='46'%3E%3Cpath d='M23 17v12M17 23h12' stroke='%23ffffff' stroke-opacity='.07' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")}
+#screen::before{content:"";position:absolute;z-index:60;left:50%;top:9px;width:104px;height:26px;margin-left:-52px;border-radius:14px;background:#0c0a1d;pointer-events:none}
+@media (max-width:520px), (pointer:coarse){
+  body{background:var(--bg)}
+  #frame{padding:0;border-radius:0;background:none;box-shadow:none}
+  #screen{border-radius:0}
+  #screen::before{display:none}
+}
+#world{position:absolute;inset:0}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:30}
+
+/* top bar */
+#topbar{position:absolute;left:0;top:28px;width:390px;height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;z-index:5}
+#topbar h1{margin:0;font:400 19px var(--display);color:#fff;text-shadow:2px 2px 0 var(--magenta),-1.5px -1.5px 0 var(--cyan)}
+.ctl{display:flex;gap:6px;align-items:center}
+.btn{height:30px;min-width:32px;padding:0 9px;border-radius:10px;border:2.5px solid var(--ink);background:var(--paper);color:var(--ink);font:900 13px var(--body);display:inline-flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.btn svg{width:14px;height:14px;display:block}
+.btn.sel{background:var(--yellow)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.btn:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.btn.off{opacity:.55}
+
+/* lanes */
+.lane{position:absolute;left:0;width:390px;height:326px;padding:12px 12px 10px;display:flex;gap:10px}
+.lane[data-side="1"]{top:68px;background:linear-gradient(180deg,rgba(255,61,139,.14),rgba(255,61,139,.05))}
+.lane[data-side="0"]{top:504px;background:linear-gradient(180deg,rgba(39,211,234,.05),rgba(39,211,234,.15))}
+.who{width:146px;flex:none;display:flex;flex-direction:column;gap:6px}
+.name{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--display);font-size:17px;color:#fff;line-height:1.1}
+.name small{font:900 12px var(--body);color:#b9b4e6}
+.droid{height:134px;position:relative;display:flex;justify-content:center;transition:transform .7s ease,filter .7s ease}
+.droid-inner{animation:bob 2.6s ease-in-out infinite}
+.droid svg{width:134px;height:134px;display:block;overflow:visible}
+.lane[data-side="1"] .droid-inner{animation-delay:-1.3s}
+.droid.frozen{filter:saturate(.5) brightness(1.25) drop-shadow(0 0 8px var(--cyan))}
+.droid.dead{transform:rotate(var(--r,12deg)) translateY(16px);filter:grayscale(1) brightness(.55)}
+.droid.dead .droid-inner{animation:none}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.blink{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+
+.bars{display:flex;flex-direction:column;gap:5px}
+.shield{height:15px;border-radius:7px;border:2px solid var(--ink);background:rgba(0,0,0,.35);position:relative;overflow:hidden;opacity:.35;transition:opacity .2s}
+.shield.on{opacity:1}
+.shield i{position:absolute;inset:0 auto 0 0;width:0;background:repeating-linear-gradient(45deg,var(--cyan) 0 5px,#8ae9f5 5px 10px)}
+.shield b{position:absolute;inset:0;display:grid;place-items:center;font:900 11px/1 var(--body);color:#fff;-webkit-text-stroke:3.5px var(--ink);paint-order:stroke fill}
+.hp{height:26px;border-radius:10px;border:3px solid var(--ink);background:#150f30;position:relative;overflow:hidden}
+.hp i{position:absolute;inset:0 auto 0 0;width:100%}
+.hp .lag{background:#fff;opacity:.9}
+.hp .fill{background:var(--lime);transition:width .18s}
+.hp.low .fill{background:var(--magenta)}
+.hp span{position:absolute;inset:0;display:grid;place-items:center;font:400 14px/1 var(--display);color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
+
+.chips{display:flex;flex-wrap:wrap;gap:4px;min-height:24px;align-content:flex-start}
+.chip{display:none;align-items:center;gap:3px;height:22px;padding:0 7px 0 5px;border-radius:11px;border:2px solid var(--ink);font:900 12px/1 var(--body);color:var(--ink)}
+.chip.on{display:inline-flex}
+.chip svg{width:12px;height:12px;flex:none}
+.chip.toxic{background:var(--violet)} .chip.haste{background:var(--yellow)} .chip.slow{background:#c9b8ff} .chip.freeze{background:var(--cyan)}
+.pips{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-top:auto}
+.pip{width:6px;height:12px;border-radius:2px;border:1.5px solid rgba(238,243,240,.4)}
+.pip.live{background:var(--paper);border-color:var(--paper)}
+.pips.flash{animation:pipflash .5s}
+@keyframes pipflash{0%,100%{filter:none}50%{filter:brightness(2) drop-shadow(0 0 6px var(--yellow))}}
+
+/* cards */
+.slot{position:relative;width:212px;height:300px;flex:none}
+.card{--tc:var(--magenta);position:absolute;inset:0;padding:10px;border-radius:18px;background:var(--paper);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--tc);display:flex;flex-direction:column;gap:8px;color:var(--ink);overflow:hidden}
+.card.t-attack{--tc:var(--magenta)} .card.t-shield{--tc:var(--cyan)} .card.t-tempo{--tc:var(--yellow)} .card.t-toxic{--tc:var(--violet)} .card.t-heal{--tc:var(--lime)}
+.card.ghost{z-index:40;overflow:visible}
+.c-head{display:flex;align-items:center;justify-content:space-between;gap:6px;height:28px}
+.c-name{font:400 17px/1 var(--display);white-space:nowrap}
+.c-type{position:absolute;left:6px;top:6px;z-index:2;font:900 11px/1 var(--body);background:var(--tc);border:2px solid var(--ink);border-radius:9px;padding:3px 7px}
+.c-art{height:134px;flex:none;border-radius:11px;border:3px solid var(--ink);background:color-mix(in srgb,var(--tc) 38%,var(--paper));position:relative;overflow:hidden}
+.c-art svg{width:100%;height:100%;display:block}
+.c-text{font:800 14px/1.25 var(--body);min-height:36px}
+.c-text em{font-style:normal;display:inline-block;margin-top:2px;padding:0 6px;border-radius:6px;background:#d8dff0;color:#4b4f7a}
+.c-text em.on{background:var(--yellow);color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.c-cost{display:flex;align-items:center;gap:3px;margin-top:auto}
+.cell{width:24px;height:21px;border-radius:7px;border:2.5px solid var(--ink);background:#d3d9ea;overflow:hidden;position:relative;flex:none}
+.cell i{position:absolute;inset:0 auto 0 0;width:0;background:var(--tc);background-image:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 55%)}
+.c-time{margin-left:auto;font:400 19px/1 var(--display);min-width:40px;text-align:right;white-space:nowrap}
+.rate{position:absolute;right:6px;top:6px;padding:3px 8px;border-radius:10px;border:2.5px solid var(--ink);font:900 12px/1 var(--body);display:none}
+.rate.up{display:block;background:var(--yellow)} .rate.down{display:block;background:#c9b8ff} .rate.freeze{display:block;background:var(--cyan)}
+.card.frozen .c-art::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.7),rgba(39,211,234,.5))}
+.card.frozen .cell i{filter:saturate(.3) brightness(1.2)}
+.card.ready{animation:ready .22s linear infinite}
+@keyframes ready{0%,100%{transform:translateX(0)}25%{transform:translateX(-1.5px)}75%{transform:translateX(1.5px)}}
+.card.back{background:var(--ink);border-color:#463f7c;box-shadow:6px 6px 0 #463f7c;align-items:center;justify-content:center;
+  background-image:radial-gradient(circle at 25% 30%,var(--cyan) 5px,transparent 6px),radial-gradient(circle at 55% 52%,var(--magenta) 5px,transparent 6px),radial-gradient(circle at 80% 72%,var(--yellow) 5px,transparent 6px);background-size:44px 44px}
+.card.back span{font:400 22px var(--display);color:#fff;background:var(--ink);padding:6px 12px;border-radius:12px;text-shadow:2px 2px 0 var(--magenta)}
+
+/* fx */
+.pop{position:absolute;font:400 30px/1 var(--display);color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;white-space:nowrap;transform:translate(-50%,-50%);will-change:transform,opacity}
+.pop.sm{font-size:19px;-webkit-text-stroke:5px var(--ink)}
+.pop.dmg{color:#ffe3ef} .pop.shd{color:var(--cyan)} .pop.rep{color:var(--lime)} .pop.tox{color:#c9a8ff} .pop.hst{color:var(--yellow)} .pop.frz{color:#aef3ff}
+.ring{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:6px solid var(--c,#fff)}
+
+/* overlays */
+.ov{position:absolute;inset:0;z-index:50;background:rgba(20,16,44,.82);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;flex-direction:column;align-items:center;padding:56px 20px 24px;overflow:auto}
+.ov[hidden]{display:none}
+.ov h2{margin:0;font:400 54px/1 var(--display);color:#fff;text-shadow:4px 4px 0 var(--magenta),-3px -3px 0 var(--cyan);text-align:center}
+.vs{display:flex;align-items:flex-end;justify-content:center;gap:6px;margin:22px 0 6px}
+.vs svg{width:128px;height:128px;display:block}
+.vs b{font:400 26px var(--display);color:var(--yellow);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;padding-bottom:36px}
+.rules{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px;width:100%}
+.rules li{background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:9px 13px;font:800 14px/1.3 var(--body);box-shadow:4px 4px 0 var(--steel2)}
+.cta{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:auto;padding-top:18px}
+.cta .row{display:flex;gap:10px}
+.cta .row .big{flex:1}
+.big{height:52px;border-radius:16px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);font:400 20px var(--display);cursor:pointer;box-shadow:0 5px 0 var(--ink);width:100%}
+.big.go{background:var(--yellow)}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.big:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+.seed{font:800 12px var(--body);color:#b9b4e6;text-align:center;margin-top:2px}
+.tabs{display:flex;gap:8px;width:100%;margin:14px 0 10px}
+.tabs .btn{flex:1;height:36px;font-size:14px}
+.dlist{display:flex;flex-direction:column;gap:8px;width:100%}
+.drow{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:13px;padding:6px 10px 6px 6px;box-shadow:3px 3px 0 var(--tc,var(--magenta))}
+.drow.t-attack{--tc:var(--magenta)} .drow.t-shield{--tc:var(--cyan)} .drow.t-tempo{--tc:var(--yellow)} .drow.t-toxic{--tc:var(--violet)} .drow.t-heal{--tc:var(--lime)}
+.drow .th{width:64px;height:45px;border-radius:8px;border:2.5px solid var(--ink);background:color-mix(in srgb,var(--tc) 38%,var(--paper));overflow:hidden}
+.drow .th svg{width:100%;height:100%;display:block}
+.drow .nm{font:400 15px/1.1 var(--display)}
+.drow .tx{font:700 12.5px/1.25 var(--body);color:#4b4f7a;margin-top:2px}
+.drow .cc{display:flex;gap:3px;margin-top:4px}
+.drow .cc i{width:14px;height:9px;border-radius:3px;border:2px solid var(--ink);background:var(--tc)}
+.dsum{font:800 13px var(--body);color:#c9c5ee;margin:2px 0 0;text-align:center}
+
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:92%;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-bottom:0;border-radius:28px 28px 0 0;padding:20px 18px 20px;display:flex;flex-direction:column;overflow:auto;box-shadow:0 -6px 0 var(--steel2)}
+.sheet h2{font:400 44px/1 var(--display);color:var(--ink);text-shadow:3px 3px 0 var(--c1,var(--cyan));text-align:left}
+.sheet .sub{font:800 14px/1.3 var(--body);color:#4b4f7a;margin:6px 0 0}
+.sheet .tabs{margin:14px 0 8px}
+.sheet .tabs .btn{background:#d8dff0}
+.sheet .tabs .btn.sel{background:var(--yellow)}
+.rrow{display:grid;grid-template-columns:52px 1fr auto auto;gap:9px;align-items:center;padding:4px 0;border-bottom:2px dashed #c3cbe0}
+.rrow.dim{opacity:.55}
+.rrow .th{width:52px;height:36px;border-radius:7px;border:2.5px solid var(--ink);background:color-mix(in srgb,var(--tc) 38%,var(--paper));overflow:hidden}
+.rrow .th svg{width:100%;height:100%;display:block}
+.rrow.t-attack{--tc:var(--magenta)} .rrow.t-shield{--tc:var(--cyan)} .rrow.t-tempo{--tc:var(--yellow)} .rrow.t-toxic{--tc:var(--violet)} .rrow.t-heal{--tc:var(--lime)}
+.rrow .rn{font:400 14px/1.1 var(--display)}
+.rrow .rn small{display:block;font:800 11px var(--body);color:#6b6f99;margin-top:2px}
+.rrow .rp{font:900 13px var(--body);color:#4b4f7a;min-width:30px;text-align:right}
+.rrow .ri{font:900 13px var(--body);min-width:86px;text-align:right}
+.rsum{font:800 12.5px/1.4 var(--body);color:#4b4f7a;margin:10px 0 2px}
+.sheet .cta{padding-top:12px}
+.sheet .big{box-shadow:0 5px 0 var(--ink)}
+
+/* deckbuilder */
+.dbx{position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;padding:34px 14px 0;background-color:var(--bg);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='46'%3E%3Cpath d='M23 17v12M17 23h12' stroke='%23ffffff' stroke-opacity='.07' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")}
+.db-head{display:flex;align-items:center;justify-content:space-between;height:40px;flex:none}
+.db-head h2{margin:0;font:400 26px/1 var(--display);color:#fff;text-shadow:2px 2px 0 var(--magenta),-1.5px -1.5px 0 var(--cyan)}
+.db-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px;flex:none}
+.sl{position:relative;height:76px;border-radius:10px;border:2.5px solid var(--ink);background:var(--paper);padding:3px;cursor:pointer;display:flex;flex-direction:column;gap:3px;box-shadow:2px 2px 0 var(--tc,var(--steel2))}
+.sl.empty{background:rgba(255,255,255,.06);border:2.5px dashed rgba(238,243,240,.35);box-shadow:none;align-items:center;justify-content:center;color:rgba(238,243,240,.5);font:400 22px var(--display)}
+.sl .a{flex:1;border-radius:6px;border:2px solid var(--ink);background:color-mix(in srgb,var(--tc) 38%,var(--paper));overflow:hidden;min-height:0}
+.sl .a svg{width:100%;height:100%;display:block}
+.sl .cc{display:flex;gap:2px;justify-content:center;height:8px}
+.sl .cc i{width:11px;height:8px;border-radius:2px;border:1.5px solid var(--ink);background:var(--tc)}
+.sl .lk{position:absolute;right:-4px;top:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;border:2px solid var(--ink);background:var(--yellow);color:var(--ink);font:900 11px/16px var(--body);text-align:center}
+.t-attack{--tc:var(--magenta)} .t-shield{--tc:var(--cyan)} .t-tempo{--tc:var(--yellow)} .t-toxic{--tc:var(--violet)} .t-heal{--tc:var(--lime)}
+.db-stats{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:9px 0 0;min-height:24px;flex:none;font:900 12.5px var(--body);color:#e6e3ff}
+.db-stats .tp{display:inline-flex;align-items:center;gap:4px}
+.db-stats .tp i{width:10px;height:10px;border-radius:3px;border:1.5px solid var(--ink);background:var(--tc)}
+.db-stats .sep{opacity:.4}
+.db-msg{font:800 12px var(--body);color:var(--yellow);min-height:16px;margin-top:3px;flex:none}
+.db-detail{display:flex;gap:10px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:8px;box-shadow:3px 3px 0 var(--tc,var(--steel2));margin-top:4px;flex:none;min-height:96px}
+.db-detail .a{width:96px;height:67px;flex:none;border-radius:8px;border:2.5px solid var(--ink);background:color-mix(in srgb,var(--tc) 38%,var(--paper));overflow:hidden}
+.db-detail .a svg{width:100%;height:100%;display:block}
+.db-detail .nm{font:400 16px/1.1 var(--display)}
+.db-detail .tx{font:800 12.5px/1.25 var(--body);margin-top:3px}
+.db-detail .pr{font:800 11.5px/1.25 var(--body);color:#5a5e8c;margin-top:4px}
+.db-detail .cc{display:inline-flex;gap:3px;margin-left:6px;vertical-align:1px}
+.db-detail .cc i{width:13px;height:9px;border-radius:3px;border:2px solid var(--ink);background:var(--tc)}
+.db-detail.none{align-items:center;justify-content:center;color:#5a5e8c;font:800 13px var(--body);box-shadow:none}
+.db-tools{display:flex;gap:6px;margin:8px 0 8px;flex:none}
+.db-tools .btn{height:28px;font-size:12px;flex:1}
+.db-grid{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:start;padding:2px 8px 14px 2px;margin:0 -2px;scrollbar-width:none;-ms-overflow-style:none}
+.db-grid::-webkit-scrollbar{display:none;width:0;height:0}
+.ct{position:relative;border-radius:12px;border:2.5px solid var(--ink);background:var(--paper);padding:4px;cursor:pointer;display:flex;flex-direction:column;gap:3px;box-shadow:3px 3px 0 var(--tc);color:var(--ink);text-align:left;font:inherit;min-width:0}
+.ct .a{border-radius:8px;border:2px solid var(--ink);background:color-mix(in srgb,var(--tc) 38%,var(--paper));overflow:hidden;aspect-ratio:120/84}
+.ct .a svg{width:100%;height:100%;display:block}
+.ct .nm{font:400 11.5px/1.1 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct .cc{display:flex;gap:2px;height:9px}
+.ct .cc i{width:13px;height:9px;border-radius:3px;border:1.5px solid var(--ink);background:var(--tc)}
+.ct.in{opacity:.5}
+.ct.in::after{content:"In deck";position:absolute;right:5px;top:5px;background:var(--ink);color:#fff;border-radius:7px;padding:2px 6px;font:900 10px/1.1 var(--body)}
+.ct.link{outline:3.5px solid var(--yellow);outline-offset:1px;opacity:1}
+.ct.sel{outline:3.5px solid #fff;outline-offset:1px}
+.ct:focus-visible,.sl:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.db-foot{display:flex;gap:10px;padding:10px 0 14px;flex:none;background:linear-gradient(180deg,rgba(34,31,71,0),var(--bg) 22%)}
+.db-foot .big{height:48px;font-size:18px}
+.db-foot .big[disabled]{opacity:.45;cursor:not-allowed;box-shadow:0 5px 0 var(--ink)}
+.mrow{background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:9px 10px 9px 12px;box-shadow:3px 3px 0 var(--steel2);display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;width:100%}
+.mrow .nm{font:400 16px/1.1 var(--display)}
+.mrow .tx{font:700 12px/1.25 var(--body);color:#5a5e8c;grid-column:1}
+.mrow .bar{grid-column:1;height:14px;border-radius:7px;border:2.5px solid var(--ink);background:#d3d9ea;overflow:hidden;position:relative;margin-top:3px}
+.mrow .bar i{position:absolute;inset:0 auto 0 0;background:var(--lime)}
+.mrow .bar i.lo{background:var(--magenta)} .mrow .bar i.mid{background:var(--yellow)}
+.mrow .pc{grid-column:2;grid-row:1;font:400 24px/1 var(--display);text-align:right}
+.mrow .btn{grid-column:2;grid-row:2 / span 2;height:34px}
+.mlist{display:flex;flex-direction:column;gap:9px;width:100%;margin-top:10px}
+
+/* draft pick */
+.pick{background:rgba(20,16,44,.78);justify-content:flex-start;padding-top:70px;overflow:hidden}
+.pick h2{font-size:38px}
+.pk-time{display:flex;align-items:center;gap:12px;width:270px;margin-top:16px}
+.pk-time b{font:400 38px/1 var(--display);color:#fff;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;min-width:34px;text-align:center}
+.pk-bar{flex:1;height:20px;border-radius:10px;border:3px solid var(--ink);background:#150f30;overflow:hidden}
+.pk-bar i{display:block;height:100%;width:100%;background:var(--yellow)}
+.pk-time.low b{color:var(--magenta);animation:pkpulse .5s ease-in-out infinite}
+.pk-time.low .pk-bar i{background:var(--magenta)}
+@keyframes pkpulse{50%{transform:scale(1.25)}}
+.pk-fan{position:absolute;left:50%;top:55%;width:0;height:0}
+.pk-card{position:absolute;left:-106px;top:-150px;width:212px;height:300px;cursor:pointer;z-index:1;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(var(--s));transition:transform .18s ease,opacity .2s;animation:pkin .34s cubic-bezier(.2,.9,.3,1.15) var(--d) backwards}
+.pk-card:hover,.pk-card:focus-visible{transform:translate(var(--x),calc(var(--y) - 14px)) rotate(var(--r)) scale(calc(var(--s) * 1.06));z-index:5;outline:none}
+.pk-fan.done .pk-card{opacity:0;pointer-events:none}
+.pk-fan.done .pk-card.chosen{opacity:1;transform:translate(0,-10px) rotate(0deg) scale(calc(var(--s) * 1.18));z-index:9}
+@keyframes pkin{from{transform:translate(var(--x),380px) rotate(0deg) scale(.5);opacity:0}}
+.pk-note{position:absolute;left:0;right:0;bottom:36px;text-align:center;font:800 13px var(--body);color:#c9c5ee}
+
+@media (prefers-reduced-motion: reduce){ .droid-inner,.blink{animation:none} }
+</style>
+</head>
+<body>
+<div id="fit"><div id="frame"><div id="screen">
+  <div id="world"></div>
+  <div id="ovs"></div>
+</div></div></div>
+<script>
+/* Print Duel engine v2: deterministic, seeded, fixed-step. No DOM. */
+const Engine = (() => {
+  const DT = 0.05, TPS = Math.round(1 / DT);
+  const PLAYER_START = 3, RIVAL_START = 2, DRAFT_EVERY = 10, PICK_TIME = 7;
+  const OVERLOAD_AT = 60, SHIELD_CAP = 40, TOXIC_CAP = 10, HP = 70, DECK_SIZE = 8;
+
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const C = (id, name, type, cost, fx, bonus, syn) => ({ id, name, type, cost, fx, bonus: bonus || [], syn: syn || [] });
+
+  const POOL = [
+    C('tonerspill', 'Toner spill', 'toxic', 1, [{ k: 'toxic', v: 2 }]),
+    C('milk', 'Expired milk', 'toxic', 2, [{ k: 'toxic', v: 2 }]),
+    C('spam', 'Spam blast', 'toxic', 3, [{ k: 'toxic', v: 4 }]),
+    C('mold', 'Mold bloom', 'toxic', 4, [{ k: 'toxic', v: 5 }]),
+    C('stapler', 'Stapler snap', 'attack', 2, [{ k: 'dmg', v: 4 }], [{ when: { prev: 'toxic' }, fx: [{ k: 'dmg', v: 4 }] }], [{ type: 'toxic' }]),
+    C('shredder', 'Paper shredder', 'attack', 3, [{ k: 'dmg', v: 8, per: 'foeToxic', mul: 2.5 }], [], [{ type: 'toxic' }]),
+    C('laminate', 'Laminate', 'shield', 1, [{ k: 'shield', v: 2 }]),
+    C('coinslot', 'Coin slot', 'shield', 2, [{ k: 'shield', v: 5 }]),
+    C('shutter', 'Riot shutter', 'shield', 3, [{ k: 'shield', v: 6 }], [{ when: { prev: 'attack' }, fx: [{ k: 'shield', v: 5 }] }], [{ type: 'attack' }]),
+    C('bulk', 'Bulk order', 'shield', 4, [{ k: 'shield', v: 10 }]),
+    C('crusher', 'Crate crusher', 'attack', 3, [{ k: 'dmg', v: 5, per: 'myShield', mul: 1 }], [], [{ type: 'shield' }]),
+    C('shake', 'Shake machine', 'attack', 3, [{ k: 'dmg', v: 7 }], [{ when: { prev: 'shield' }, fx: [{ k: 'dmg', v: 7 }] }], [{ type: 'shield' }]),
+    C('rushprint', 'Rush print', 'tempo', 1, [{ k: 'haste', v: 0.5, d: 2 }]),
+    C('espresso', 'Espresso shot', 'tempo', 2, [{ k: 'haste', v: 0.4, d: 5 }]),
+    C('icecube', 'Ice cube', 'tempo', 1, [{ k: 'freeze', d: 1 }]),
+    C('coldsoda', 'Cold soda', 'tempo', 3, [{ k: 'freeze', d: 3 }]),
+    C('jammed', 'Jammed chute', 'tempo', 5, [{ k: 'slow', v: 0.5, d: 10 }]),
+    C('papercut', 'Paper cut', 'attack', 1, [{ k: 'dmg', v: 1, grow: 1 }], [], [{ k: 'haste' }]),
+    C('overnight', 'Overnight delivery', 'attack', 3, [{ k: 'dmg', v: 7 }], [{ when: { prev: 'tempo' }, fx: [{ k: 'dmg', v: 5 }] }], [{ type: 'tempo' }]),
+    C('hotcoffee', 'Hot coffee', 'attack', 4, [{ k: 'dmg', v: 10 }], [{ when: { foeDisabled: true }, fx: [{ k: 'dmg', v: 7 }] }], [{ k: 'freeze' }, { k: 'slow' }]),
+    C('banner', 'Banner print', 'attack', 5, [{ k: 'dmg', v: 15 }]),
+    C('mega', 'Mega dispenser', 'attack', 5, [{ k: 'dmg', v: 14 }]),
+    C('snackdrop', 'Snack drop', 'heal', 2, [{ k: 'heal', v: 6, c: 2 }]),
+    C('lunch', 'Lunch break', 'heal', 4, [{ k: 'heal', v: 13, c: 5 }]),
+  ];
+  const CARD = Object.fromEntries(POOL.map(c => [c.id, c]));
+
+  const mkDeck = (ids, name, droid) => ({ droid: droid || 'flyr', name: name || 'FLYR-9', maxHp: HP, cards: ids.map(i => CARD[i]) });
+
+  const TYPE_LABEL = { attack: 'Attack', shield: 'Shield', tempo: 'Tempo', toxic: 'Toxic', heal: 'Repair' };
+
+  const fmt = n => Number.isInteger(n) ? String(n) : n.toFixed(1);
+  const pct = m => Math.round(m * 100);
+  function fxText(f) {
+    switch (f.k) {
+      case 'dmg':
+        if (f.per) { const what = f.per === 'foeToxic' ? 'their toxic' : 'your shield'; return 'Deal ' + (f.v ? f.v + ' plus ' : '') + (f.mul === 1 ? 'damage equal to ' : fmt(f.mul) + '× ') + what; }
+        return 'Deal ' + f.v + (f.grow ? ', +' + f.grow + ' each time printed' : '');
+      case 'shield': return 'Gain ' + f.v + ' shield';
+      case 'heal':   return 'Repair ' + f.v + (f.c ? ' and cleanse ' + f.c + ' toxic' : '');
+      case 'toxic':  return 'Apply ' + f.v + ' toxic';
+      case 'haste':  return 'Your timer +' + pct(f.v) + '% for ' + fmt(f.d) + 's';
+      case 'slow':   return 'Their timer -' + pct(f.v) + '% for ' + fmt(f.d) + 's';
+      case 'freeze': return 'Freeze their timer ' + fmt(f.d) + 's';
+    }
+    return '';
+  }
+  const bonusFx = f => f.k === 'dmg' ? '+' + f.v : f.k === 'shield' ? '+' + f.v + ' shield' : fxText(f);
+  const whenText = w => w.prev ? 'After ' + TYPE_LABEL[w.prev].toLowerCase() : 'If frozen or slowed';
+  function cardParts(card) {
+    return { base: card.fx.map(fxText).join('. '), bonus: card.bonus.map(b => ({ when: b.when, text: whenText(b.when) + ': ' + b.fx.map(bonusFx).join(', ') })) };
+  }
+  function cardText(card) { const p = cardParts(card); return [p.base, ...p.bonus.map(b => b.text)].join('. '); }
+
+  function provides(b, need) {
+    if (need.type) return b.type === need.type;
+    if (need.k) return b.fx.some(f => f.k === need.k);
+    return false;
+  }
+  function linked(a, b) {
+    if (a.id === b.id) return false;
+    return a.syn.some(n => provides(b, n)) || b.syn.some(n => provides(a, n));
+  }
+
+  function create(deckA, deckB, seed) {
+    const rand = rng(seed);
+    const shuffle = n => {
+      const a = Array.from({ length: n }, (_, i) => i);
+      for (let i = n - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+      return a;
+    };
+    const mk = deck => ({
+      deck, hp: deck.maxHp, maxHp: deck.maxHp, shield: 0, toxic: 0,
+      bag: [], pos: 0, cycle: 0, active: null, lastType: null,
+      haste: [], slow: [], frozenUntil: 0, rate: 1,
+      stats: deck.cards.map(() => ({ plays: 0, amount: 0 })),
+      tot: { dmg: 0, absorbedByEnemy: 0, toxic: 0, overload: 0, heal: 0, shield: 0 },
+    });
+    const sides = [mk(deckA), mk(deckB)];
+    const sim = { sides, tick: 0, t: 0, over: false, result: null, seed, events: [], draftEvery: 0, draftPending: false };
+    const emit = e => { e.t = sim.t; sim.events.push(e); };
+    const disabledNow = s => s.frozenUntil > sim.t + 1e-9 || s.slow.length > 0;
+
+    sim.condNow = (si, w) => w.prev ? sides[si].lastType === w.prev : w.foeDisabled ? disabledNow(sides[1 - si]) : false;
+
+    function startNext(si) {
+      const s = sides[si];
+      if (s.pos >= s.bag.length) { s.bag = shuffle(s.deck.cards.length); s.pos = 0; s.cycle++; emit({ type: 'cycle', side: si, cycle: s.cycle }); }
+      const idx = s.bag[s.pos++];
+      s.active = { idx, card: s.deck.cards[idx], progress: 0 };
+      emit({ type: 'cardStart', side: si, idx, left: s.bag.length - s.pos, cycle: s.cycle });
+    }
+
+    function buildFx(si, card, idx, snap) {
+      const fx = card.fx.map(f => ({ ...f }));
+      for (const f of fx) {
+        if (f.per === 'foeToxic') f.v = (f.v || 0) + Math.floor(snap[1 - si].toxic * f.mul);
+        else if (f.per === 'myShield') f.v = (f.v || 0) + Math.floor(snap[si].shield * f.mul);
+        if (f.grow) f.v += f.grow * sides[si].stats[idx].plays;
+      }
+      let triggered = false;
+      for (const b of card.bonus) {
+        const ok = b.when.prev ? snap[si].last === b.when.prev : b.when.foeDisabled ? snap[1 - si].disabled : false;
+        if (!ok) continue;
+        triggered = true;
+        for (const tf of b.fx) { const ex = fx.find(f => f.k === tf.k); if (ex && tf.v != null) ex.v += tf.v; else fx.push({ ...tf }); }
+      }
+      return { fx, triggered };
+    }
+
+    function hurt(si, amount, ignoreShield, src, kind, idx) {
+      const s = sides[si]; let absorbed = 0;
+      if (!ignoreShield) { absorbed = Math.min(s.shield, amount); s.shield -= absorbed; }
+      const hpLoss = amount - absorbed; s.hp -= hpLoss;
+      if (src != null) sides[src].tot.absorbedByEnemy += absorbed;
+      emit({ type: 'hit', side: si, src, kind, idx, amount, absorbed, hpLoss });
+    }
+
+    function applyFx(si, idx, f, phase) {
+      const me = sides[si], foe = sides[1 - si], st = me.stats[idx];
+      if (phase === 1) {
+        if (f.k === 'shield') {
+          const g = Math.min(SHIELD_CAP - me.shield, f.v); me.shield += g; st.amount += g; me.tot.shield += g;
+          emit({ type: 'shield', side: si, amount: g, idx });
+        } else if (f.k === 'heal') {
+          const g = Math.min(me.maxHp - me.hp, f.v); me.hp += g; st.amount += g; me.tot.heal += g;
+          const cl = f.c ? Math.min(me.toxic, f.c) : 0; me.toxic -= cl; me.tot.cleansed = (me.tot.cleansed || 0) + cl;
+          emit({ type: 'heal', side: si, amount: g, cleanse: cl, idx });
+        } else if (f.k === 'haste') {
+          me.haste.push({ v: f.v, until: sim.t + f.d }); st.amount += f.d;
+          emit({ type: 'status', side: si, kind: 'haste', dur: f.d, v: f.v, idx });
+        } else if (f.k === 'slow') {
+          foe.slow.push({ v: f.v, until: sim.t + f.d }); st.amount += f.d;
+          emit({ type: 'status', side: 1 - si, kind: 'slow', dur: f.d, v: f.v, idx, src: si });
+        } else if (f.k === 'freeze') {
+          foe.frozenUntil = Math.max(foe.frozenUntil, sim.t + f.d); st.amount += f.d;
+          emit({ type: 'status', side: 1 - si, kind: 'freeze', dur: f.d, idx, src: si });
+        }
+      } else {
+        if (f.k === 'dmg' && f.v > 0) { st.amount += f.v; me.tot.dmg += f.v; hurt(1 - si, f.v, false, si, 'direct', idx); }
+        else if (f.k === 'toxic') {
+          const g = Math.min(TOXIC_CAP - foe.toxic, f.v); foe.toxic += g; st.amount += g;
+          emit({ type: 'status', side: 1 - si, kind: 'toxic', v: g, total: foe.toxic, idx, src: si });
+        }
+      }
+    }
+
+    function step() {
+      if (sim.over) return;
+      if (sim.tick === 0) { startNext(0); startNext(1); }
+      sim.tick++; sim.t = Math.round(sim.tick * DT * 1000) / 1000;
+      const t = sim.t;
+
+      const ready = [];
+      for (let si = 0; si < 2; si++) {
+        const s = sides[si];
+        s.haste = s.haste.filter(m => m.until > t + 1e-9);
+        s.slow = s.slow.filter(m => m.until > t + 1e-9);
+        let r = 1 + s.haste.reduce((a, m) => a + m.v, 0) - s.slow.reduce((a, m) => a + m.v, 0);
+        r = Math.min(3, Math.max(0.25, r));
+        if (s.frozenUntil > t + 1e-9) r = 0;
+        s.rate = r;
+        s.active.progress += r * DT;
+        if (s.active.progress >= s.active.card.cost - 1e-9) ready.push(si);
+      }
+
+      if (ready.length) {
+        const snap = sides.map(s => ({ shield: s.shield, toxic: s.toxic, last: s.lastType, disabled: disabledNow(s) }));
+        const plays = ready.map(si => {
+          const s = sides[si], a = s.active;
+          const { fx, triggered } = buildFx(si, a.card, a.idx, snap);
+          emit({ type: 'play', side: si, idx: a.idx, triggered, fx });
+          return { si, a, fx };
+        });
+        for (const p of plays) for (const f of p.fx) applyFx(p.si, p.a.idx, f, 1);
+        for (const p of plays) for (const f of p.fx) applyFx(p.si, p.a.idx, f, 2);
+        for (const p of plays) { sides[p.si].stats[p.a.idx].plays++; sides[p.si].lastType = p.a.card.type; }
+        sim._plays = plays;
+      } else sim._plays = [];
+
+      if (sim.tick % TPS === 0) {
+        for (let si = 0; si < 2; si++) {
+          const s = sides[si];
+          if (s.toxic > 0) { const d = s.toxic; s.hp -= d; sides[1 - si].tot.toxic += d; s.toxic -= Math.ceil(s.toxic / 3); emit({ type: 'toxic', side: si, amount: d, left: s.toxic }); }
+        }
+        if (t >= OVERLOAD_AT) {
+          const n = Math.floor(t - OVERLOAD_AT) + 1;
+          for (let si = 0; si < 2; si++) { sides[si].hp -= n; sides[1 - si].tot.overload += n; }
+          emit({ type: 'overload', amount: n });
+        }
+      }
+
+      const d0 = sides[0].hp <= 0, d1 = sides[1].hp <= 0;
+      if (d0 || d1) {
+        sim.over = true; sim.result = d0 && d1 ? 'draw' : d0 ? 'lose' : 'win';
+        for (const s of sides) s.hp = Math.max(0, s.hp);
+        emit({ type: 'end', result: sim.result });
+        return;
+      }
+      for (const p of sim._plays) startNext(p.si);
+      if (sim.draftEvery && sim.tick % (sim.draftEvery * TPS) === 0) sim.draftPending = true;
+    }
+
+    sim.addCard = (si, card) => {
+      const s = sides[si];
+      s.deck.cards.push(card);
+      s.stats.push({ plays: 0, amount: 0 });
+      s.bag.splice(s.pos, 0, s.deck.cards.length - 1);
+    };
+
+    sim.step = step;
+    sim.runToEnd = () => { while (!sim.over && sim.tick < 4000) step(); };
+    return sim;
+  }
+
+  return { DT, TPS, OVERLOAD_AT, HP, DECK_SIZE, PLAYER_START, RIVAL_START, DRAFT_EVERY, PICK_TIME, POOL, CARD, TYPE_LABEL, mkDeck, create, cardText, cardParts, linked, rng };
+})();
+if (typeof module !== 'undefined') module.exports = Engine;
+
+</script>
+<script>
+/* Inline SVG art. Classes: s=ink outline, fills via f* classes (see CSS). */
+const ART = (() => {
+  const card = (inner) => `<svg viewBox="0 0 120 84" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${inner}</svg>`;
+  const droid = (inner) => `<svg viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${inner}</svg>`;
+
+  const cards = {
+    milk: card(`
+      <path class="n" d="M44,16 q-7,-6 0,-11 M60,14 q-7,-6 0,-11 M76,16 q-7,-6 0,-11" style="stroke:var(--lime);stroke-width:3.5;stroke-linecap:round"/>
+      <polygon class="fc s" points="36,28 49,13 71,13 84,28"/>
+      <rect class="fp s" x="36" y="28" width="48" height="48" rx="3"/>
+      <rect class="fl s" x="36" y="50" width="48" height="13" style="stroke-width:2.5"/>
+      <path class="n" d="M47,36 l7,7 M54,36 l-7,7 M66,36 l7,7 M73,36 l-7,7" style="stroke:var(--ink);stroke-width:3;stroke-linecap:round"/>
+      <path class="n" d="M48,69 q4,-5 8,0 t8,0 t8,0" style="stroke:var(--ink);stroke-width:2.5;stroke-linecap:round"/>
+      <circle class="fl s" cx="96" cy="58" r="4"/><circle class="fl s" cx="24" cy="46" r="3.5"/><circle class="fl s" cx="100" cy="42" r="2.5"/>`),
+    mold: card(`
+      <path class="s" style="fill:#e7b56a" d="M30,74 V38 Q22,12 60,12 Q98,12 90,38 V74 Z"/>
+      <path style="fill:#fbe2b0" d="M37,67 V40 Q34,22 60,22 Q86,22 83,40 V67 Z"/>
+      <circle class="fl s" cx="50" cy="42" r="9"/><circle class="fv s" cx="70" cy="34" r="7"/><circle class="fl s" cx="64" cy="56" r="10"/><circle class="fv s" cx="46" cy="60" r="5.5"/><circle class="fl s" cx="76" cy="50" r="4"/>
+      <circle class="fl s" cx="18" cy="30" r="3"/><circle class="fv s" cx="102" cy="52" r="4"/><circle class="fl s" cx="100" cy="22" r="3"/><circle class="fv s" cx="16" cy="58" r="2.5"/>`),
+    icecube: card(`
+      <rect class="fc s" x="66" y="40" width="30" height="30" rx="8" transform="rotate(14 81 55)" style="fill-opacity:.75"/>
+      <rect class="fc s" x="26" y="14" width="52" height="52" rx="12" transform="rotate(-9 52 40)" style="fill-opacity:.8"/>
+      <path class="n" d="M34,26 q4,-8 14,-9 M34,34 v8" style="stroke:#fff;stroke-width:4.5;stroke-linecap:round;opacity:.85" transform="rotate(-9 52 40)"/>
+      <path class="n" d="M52,40 v14 M45,47 h14 M47,42 l10,10 M57,42 l-10,10" style="stroke:var(--ink);stroke-width:3;stroke-linecap:round" transform="rotate(-9 52 40)"/>
+      <polygon class="fp s" points="98,12 100.5,19 108,21 100.5,23 98,30 95.5,23 88,21 95.5,19" style="stroke-width:2"/>
+      <polygon class="fp s" points="16,56 18,61 23,62.5 18,64 16,69 14,64 9,62.5 14,61" style="stroke-width:2"/>`),
+    espresso: card(`
+      <polygon class="fy s" points="48,24 40,8 49,8 43,-2 58,14 50,14 54,24" style="stroke-width:2.5" transform="translate(0 4)"/>
+      <polygon class="fy s" points="74,24 66,8 75,8 69,-2 84,14 76,14 80,24" style="stroke-width:2.5" transform="translate(0 6)"/>
+      <ellipse class="fg s" cx="60" cy="70" rx="38" ry="8"/>
+      <path class="n s" d="M82,42 q18,-2 14,12 q-3,9 -16,6" style="stroke-width:5"/>
+      <path class="fp s" d="M34,36 H86 L80,66 Q60,74 40,66 Z"/>
+      <ellipse cx="60" cy="36" rx="26" ry="6" class="s" style="fill:#7a4a2b"/>
+      <ellipse cx="60" cy="35" rx="14" ry="2.5" style="fill:#c98f5a"/>
+      <path class="fm" d="M42,52 H78 L76,60 H44 Z" style="stroke:var(--ink);stroke-width:2.5"/>`),
+    shutter: card(`
+      <rect class="fg2 s" x="18" y="6" width="84" height="72" rx="8"/>
+      <g class="fg s" style="stroke-width:2.5"><rect x="23" y="11" width="74" height="10" rx="2"/><rect x="23" y="22" width="74" height="10" rx="2"/><rect x="23" y="33" width="74" height="10" rx="2"/><rect x="23" y="44" width="74" height="10" rx="2"/><rect x="23" y="55" width="74" height="10" rx="2"/></g>
+      <rect class="fy s" x="42" y="66" width="36" height="8" rx="4"/>
+      <path class="fc s" d="M42,20 h36 v20 q0,14 -18,20 q-18,-6 -18,-20 Z" style="stroke-width:3.5"/>
+      <path class="n" d="M51,40 l7,7 l12,-14" style="stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"/>
+      <rect x="18" y="6" width="84" height="72" rx="8" class="n" style="stroke:var(--cyan);stroke-width:2;opacity:.8"/>`),
+    crusher: card(`
+      <rect class="fg s" x="52" y="2" width="16" height="22" rx="3"/>
+      <rect class="fg2 s" x="22" y="22" width="76" height="14" rx="4"/>
+      <rect class="fo s" x="30" y="40" width="60" height="34" rx="3"/>
+      <path class="n s" d="M30,52 H90 M30,63 H90 M48,40 V74 M72,40 V74" style="stroke-width:2"/>
+      <path class="n s" d="M60,40 l-5,8 l6,4 l-5,9" style="stroke-width:2.5"/>
+      <polygon class="fy s" points="12,50 20,46 18,54 26,56 16,60" style="stroke-width:2"/><polygon class="fy s" points="108,50 100,46 102,54 94,56 104,60" style="stroke-width:2"/>
+      <circle class="fp s" cx="22" cy="72" r="5"/><circle class="fp s" cx="100" cy="70" r="6"/><circle class="fp s" cx="108" cy="78" r="3.5"/>`),
+    shredder: card(`
+      <polygon class="fp s" points="44,2 76,4 72,34 48,34"/>
+      <path class="n" d="M50,10 H70 M50,17 H68 M50,24 H66" style="stroke:#9aa3c7;stroke-width:2.5;stroke-linecap:round"/>
+      <rect class="fg2 s" x="20" y="28" width="80" height="30" rx="7"/>
+      <rect class="s" x="32" y="33" width="56" height="8" rx="4" style="fill:var(--ink)"/>
+      <circle class="fm s" cx="88" cy="50" r="3.5"/><circle class="fy s" cx="78" cy="50" r="3.5"/>
+      <g class="fp s" style="stroke-width:2.2">
+        <path d="M28,58 v14 q-3,4 0,8 h5 q-3,-4 0,-8 v-14 z"/><path d="M42,58 v10 q3,4 0,8 h5 q-3,-4 0,-8 v-10 z"/><path d="M56,58 v16 q-3,4 0,6 h5 q-3,-2 0,-6 v-16 z"/><path d="M70,58 v11 q3,4 0,8 h5 q-3,-4 0,-8 v-11 z"/><path d="M84,58 v15 q-3,4 0,7 h5 q-3,-3 0,-7 v-15 z"/>
+      </g>`),
+    lunch: card(`
+      <path class="n s" d="M44,20 q16,-20 32,0" style="stroke-width:5"/>
+      <path class="s" d="M26,36 L33,14 H87 L94,36 Z" style="fill:#7fc24a"/>
+      <rect class="fl s" x="22" y="34" width="76" height="40" rx="9"/>
+      <path class="fm s" d="M60,64 C44,54 44,44 52,44 C56,44 60,48 60,48 C60,48 64,44 68,44 C76,44 76,54 60,64 Z" style="stroke-width:2.5"/>
+      <rect class="fy s" x="54" y="30" width="12" height="9" rx="3"/>
+      <path class="n" d="M30,42 q3,-3 8,-3" style="stroke:#fff;stroke-width:3.5;stroke-linecap:round;opacity:.7"/>`),
+    papercut: card(`
+      <polygon class="fp s" points="26,10 84,8 84,30 26,50"/>
+      <polygon class="fp s" points="32,56 90,36 90,72 32,72"/>
+      <path class="n s" d="M34,18 H70 M34,26 H62 M40,62 H76 M40,68 H66" style="stroke-width:2;stroke:#9aa3c7"/>
+      <path class="fm s" d="M14,58 L100,24 L92,34 L106,26 L98,38 L110,22"/>
+      <polygon class="fy s" points="98,12 101,19 108,20 103,25 104,32 98,28 92,32 93,25 88,20 95,19"/>`),
+    tonerspill: card(`
+      <g transform="rotate(-32 40 26)">
+        <rect class="fg s" x="14" y="12" width="52" height="28" rx="7"/>
+        <rect class="fv s" x="24" y="19" width="32" height="8" rx="3"/>
+        <rect class="fg2 s" x="6" y="19" width="10" height="14" rx="3"/>
+      </g>
+      <path class="fv s" d="M14,40 C10,52 22,56 22,64 L58,70 C70,66 90,70 100,64 C104,56 90,52 80,56 C70,50 40,48 30,44 Z"/>
+      <ellipse class="fv s" cx="62" cy="70" rx="40" ry="8"/>
+      <circle class="fv s" cx="26" cy="52" r="3.5"/><circle class="fv s" cx="98" cy="54" r="4"/>
+      <path class="n" d="M44,66 q4,-3 8,0" style="stroke:#fff;stroke-width:3;stroke-linecap:round;opacity:.7"/>`),
+    rushprint: card(`
+      <path class="n s" d="M6,22 H34 M2,40 H30 M8,58 H36 M14,72 H34" style="stroke-width:4"/>
+      <rect class="fp s" x="44" y="14" width="48" height="58" rx="4" transform="rotate(8 68 43)"/>
+      <path class="n" d="M54,28 H80 M54,38 H76 M54,48 H70" style="stroke:#9aa3c7;stroke-width:2.5;stroke-linecap:round" transform="rotate(8 68 43)"/>
+      <polygon class="fy s" points="70,2 36,46 58,46 48,82 90,34 66,34 82,2"/>`),
+    stapler: card(`
+      <rect class="fg2 s" x="12" y="50" width="92" height="16" rx="6"/>
+      <path class="fm s" d="M14,52 L20,32 Q22,24 32,24 L96,32 Q104,34 104,42 L104,52 Z"/>
+      <path class="n" d="M32,32 L92,38" style="stroke:#fff;stroke-width:3;stroke-linecap:round;opacity:.55"/>
+      <path class="n s" d="M94,58 V70 H110 V58" style="stroke-width:4;stroke:#9aa3c7"/>
+      <path class="n s" d="M94,58 V70 H110 V58" style="stroke-width:1.5;stroke:var(--ink)"/>
+      <circle class="fy s" cx="22" cy="44" r="4"/>
+      <path class="n s" d="M108,22 l8,-6 M110,32 l10,0 M106,12 l4,-8" style="stroke-width:3"/>`),
+    laminate: card(`
+      <rect class="fp s" x="36" y="12" width="48" height="62" rx="4"/>
+      <path class="n" d="M44,26 H76 M44,36 H70 M44,46 H74 M44,56 H62" style="stroke:#9aa3c7;stroke-width:2.5;stroke-linecap:round"/>
+      <rect class="fc s" x="28" y="6" width="64" height="72" rx="10" style="fill-opacity:.55"/>
+      <path class="n" d="M38,14 L58,10 M34,24 L72,12" style="stroke:#fff;stroke-width:4;stroke-linecap:round;opacity:.75"/>
+      <path class="fc s" d="M84,50 h26 v14 q0,10 -13,14 q-13,-4 -13,-14 Z" transform="translate(-4 -6)"/>
+      <path class="n" d="M93,58 l5,5 l8,-9" style="stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round" transform="translate(-4 -6) translate(-3 0)"/>`),
+    spam: card(`
+      <rect class="fp s" x="20" y="34" width="70" height="42" rx="6"/>
+      <path class="n s" d="M22,38 L55,60 L88,38" style="stroke-width:3"/>
+      <circle class="fv s" cx="40" cy="26" r="13"/>
+      <circle class="fv s" cx="62" cy="18" r="16"/>
+      <circle class="fv s" cx="84" cy="26" r="12"/>
+      <circle class="fp s" cx="56" cy="19" r="2" style="fill:var(--ink)"/>
+      <circle class="fp" cx="66" cy="19" r="2" style="fill:var(--ink)"/>
+      <path class="n" d="M55,26 q6,4 12,0" style="stroke:var(--ink);stroke-width:2.5;stroke-linecap:round"/>
+      <circle class="fl s" cx="102" cy="60" r="5"/><circle class="fl s" cx="108" cy="44" r="3.5"/>`),
+    overnight: card(`
+      <path class="fp s" d="M30,34 L8,22 L12,46 L32,48 Z"/>
+      <path class="fp s" d="M82,34 L104,22 L100,46 L80,48 Z"/>
+      <rect class="fo s" x="30" y="20" width="52" height="42" rx="5"/>
+      <rect class="fy" x="50" y="20" width="12" height="42" style="opacity:.9"/>
+      <path class="n s" d="M50,20 V62 M62,20 V62" style="stroke-width:2"/>
+      <rect class="fp s" x="64" y="38" width="14" height="10" rx="2"/>
+      <path class="n" d="M67,42 h8 M67,45 h6" style="stroke:#6f77a3;stroke-width:1.5"/>
+      <path class="fy s" d="M42,64 Q56,86 70,64 Q56,70 42,64 Z"/>
+      <path class="fo s" d="M49,66 Q56,78 63,66 Z"/>`),
+    banner: card(`
+      <polygon class="fm s" points="60,2 69,16 85,8 85,25 104,25 94,40 110,52 92,56 94,74 76,68 68,82 60,70 52,82 44,68 26,74 28,56 10,52 26,40 16,25 35,25 35,8 51,16"/>
+      <path class="fp s" d="M14,28 H106 V60 H14 Z"/>
+      <path class="fg s" d="M14,28 q-8,0 -8,8 q0,8 8,8 M106,28 q8,0 8,8 q0,8 -8,8" style="fill:var(--paper)"/>
+      <polygon class="fy s" points="60,31 66,43 79,44 69,52 72,64 60,57 48,64 51,52 41,44 54,43" transform="translate(0 -3)"/>`),
+    coinslot: card(`
+      <rect class="fg s" x="28" y="6" width="64" height="72" rx="10"/>
+      <rect class="fc" x="33" y="11" width="54" height="62" rx="7" style="fill-opacity:.35"/>
+      <rect class="fg2 s" x="48" y="28" width="24" height="9" rx="4.5" style="fill:var(--ink)"/>
+      <circle class="fy s" cx="60" cy="46" r="13"/>
+      <circle class="fy s" cx="60" cy="46" r="8" style="fill:#ffe27a"/>
+      <path class="n s" d="M56,46 h8" style="stroke-width:2.5"/>
+      <circle class="fg2 s" cx="36" cy="14" r="2.5"/><circle class="fg2 s" cx="84" cy="14" r="2.5"/>
+      <circle class="fg2 s" cx="36" cy="70" r="2.5"/><circle class="fg2 s" cx="84" cy="70" r="2.5"/>`),
+    snackdrop: card(`
+      <path class="n s" d="M100,8 v16 M108,16 v12 M92,12 v10" style="stroke-width:3"/>
+      <path class="fm s" d="M30,12 l5,-4 l5,4 l5,-4 l5,4 l5,-4 l5,4 l5,-4 l5,4 V70 l-5,4 l-5,-4 l-5,4 l-5,-4 l-5,4 l-5,-4 l-5,4 l-5,-4 Z" transform="rotate(8 60 42)"/>
+      <path class="fy s" d="M38,26 H82 V56 H38 Z" transform="rotate(8 60 42)"/>
+      <path class="fl s" d="M60,52 C46,44 46,34 54,34 C58,34 60,38 60,38 C60,38 62,34 66,34 C74,34 74,44 60,52 Z" transform="rotate(8 60 42) translate(0 -2)"/>`),
+    coldsoda: card(`
+      <rect class="fc s" x="38" y="12" width="40" height="62" rx="8"/>
+      <rect class="fg s" x="42" y="6" width="32" height="10" rx="4"/>
+      <rect class="fp s" x="38" y="30" width="40" height="22"/>
+      <g class="n" style="stroke:var(--ink);stroke-width:3;stroke-linecap:round">
+        <path d="M58,33 V49 M50,41 H66 M52,35 L64,47 M64,35 L52,47"/>
+      </g>
+      <path class="n" d="M44,20 V66" style="stroke:#fff;stroke-width:3;stroke-linecap:round;opacity:.6"/>
+      <circle class="fc s" cx="92" cy="20" r="4"/><circle class="fc s" cx="100" cy="36" r="3"/><circle class="fc s" cx="22" cy="30" r="4"/><circle class="fc s" cx="26" cy="54" r="3"/>`),
+    shake: card(`
+      <g transform="rotate(9 60 44)">
+        <rect class="fo s" x="34" y="8" width="52" height="70" rx="7"/>
+        <rect class="fc s" x="40" y="14" width="30" height="42" rx="3" style="fill-opacity:.6"/>
+        <path class="n s" d="M40,28 H70 M40,42 H70" style="stroke-width:2"/>
+        <rect class="fy s" x="45" y="19" width="8" height="9" rx="1.5"/><rect class="fm s" x="56" y="32" width="9" height="10" rx="1.5"/><rect class="fl s" x="44" y="46" width="9" height="9" rx="1.5"/>
+        <rect class="fg2 s" x="74" y="16" width="8" height="26" rx="2"/>
+        <rect class="fg2 s" x="40" y="62" width="30" height="10" rx="3" style="fill:var(--ink)"/>
+      </g>
+      <path class="n s" d="M12,26 l10,4 M10,44 l12,0 M12,62 l10,-4 M98,24 l10,-4 M100,44 l12,0 M98,62 l10,4" style="stroke-width:3"/>
+      <circle class="fy s" cx="102" cy="12" r="4"/>`),
+    hotcoffee: card(`
+      <path class="n s" d="M44,22 q-8,-8 0,-14 q8,-6 0,-14 M60,22 q-8,-8 0,-14 q8,-6 0,-14 M76,22 q-8,-8 0,-14 q8,-6 0,-14" style="stroke-width:3;stroke:var(--ink)" transform="translate(0 6)"/>
+      <rect class="fg2 s" x="30" y="28" width="60" height="8" rx="4" style="fill:var(--ink)"/>
+      <path class="fp s" d="M34,36 H86 L80,76 H40 Z"/>
+      <path class="fm s" d="M37,50 H83 L81,64 H39 Z"/>
+      <path class="fy s" d="M60,52 l4,5 l-4,5 l-4,-5 Z" style="stroke-width:2"/>
+      <path class="fo s" d="M92,64 q8,-10 2,-20 q-4,8 -10,12 q6,2 8,8 Z"/>`),
+    bulk: card(`
+      <rect class="fo s" x="14" y="50" width="42" height="26" rx="3"/>
+      <rect class="fo s" x="62" y="50" width="42" height="26" rx="3"/>
+      <rect class="fo s" x="38" y="22" width="44" height="28" rx="3"/>
+      <path class="n s" d="M14,63 H56 M62,63 H104 M38,36 H82" style="stroke-width:2"/>
+      <rect class="fy" x="28" y="50" width="14" height="26" style="opacity:.85"/><rect class="fy" x="76" y="50" width="14" height="26" style="opacity:.85"/>
+      <path class="fc s" d="M48,6 h24 v10 q0,8 -12,11 q-12,-3 -12,-11 Z" style="stroke-width:2.5"/>`),
+    mega: card(`
+      <path class="n s" d="M4,28 H34 M0,42 H28 M6,56 H34" style="stroke-width:4"/>
+      <polygon class="fy s" points="64,4 72,18 88,12 86,28 104,30 92,42 104,54 86,56 88,72 72,66 64,80 56,66 40,72 42,56 24,54 36,42 24,30 42,28 40,12 56,18"/>
+      <rect class="fg s" x="30" y="30" width="62" height="26" rx="6" style="fill:#7a4a2b"/>
+      <path class="n s" d="M48,30 V56 M62,30 V56 M76,30 V56" style="stroke-width:2"/>
+      <path class="fm s" d="M92,34 l16,-4 v8 l-6,3 l6,3 v8 l-16,-4 Z" style="stroke-width:2.5"/>
+      <path class="fm s" d="M30,34 l-12,-3 v8 l5,3 l-5,3 v8 l12,-3 Z" style="stroke-width:2.5"/>`),
+    jammed: card(`
+      <rect class="fg s" x="14" y="44" width="92" height="30" rx="6"/>
+      <path class="fg2 s" d="M24,44 H96 L90,66 H30 Z" style="fill:#5b6190"/>
+      <g transform="rotate(-24 52 40)">
+        <rect class="fo s" x="30" y="26" width="46" height="18" rx="4"/>
+        <path class="fm" d="M40,26 v18 M50,26 v18" style="stroke:var(--ink);stroke-width:2"/>
+      </g>
+      <circle class="fp s" cx="92" cy="22" r="16"/>
+      <path class="n s" d="M92,22 V12 M92,22 L100,26" style="stroke-width:3"/>
+      <path class="n s" d="M80,40 q4,6 0,10" style="stroke-width:3;stroke:var(--violet)"/>
+      <circle class="fy s" cx="20" cy="22" r="3"/><circle class="fy s" cx="28" cy="14" r="2"/>`),
+  };
+
+  const droids = {
+    flyr: droid(`
+      <ellipse cx="70" cy="132" rx="50" ry="6" style="fill:#000;opacity:.25"/>
+      <g class="paper-stack">
+        <rect class="fp s" x="38" y="14" width="56" height="44" rx="3" transform="rotate(-8 66 36)"/>
+        <rect class="fp s" x="44" y="10" width="56" height="44" rx="3" transform="rotate(5 72 32)"/>
+        <path class="n" d="M54,24 H88 M54,32 H80 M54,40 H84" style="stroke:var(--magenta);stroke-width:3;stroke-linecap:round" transform="rotate(5 72 32)"/>
+      </g>
+      <rect class="fp s" x="16" y="50" width="108" height="64" rx="14"/>
+      <rect class="fc s" x="16" y="50" width="108" height="14" rx="7"/>
+      <rect class="s" x="28" y="68" width="84" height="32" rx="9" style="fill:var(--ink)"/>
+      <ellipse class="fc" cx="52" cy="84" rx="9" ry="10" style="filter:drop-shadow(0 0 4px var(--cyan))"/>
+      <ellipse class="fc" cx="88" cy="84" rx="9" ry="10" style="filter:drop-shadow(0 0 4px var(--cyan))"/>
+      <ellipse cx="55" cy="80" rx="3" ry="3.5" style="fill:#fff"/><ellipse cx="91" cy="80" rx="3" ry="3.5" style="fill:#fff"/>
+      <g class="tongue"><path class="fp s" d="M56,102 H84 V124 L80,121 L76,125 L72,121 L68,125 L64,121 L60,125 L56,121 Z"/></g>
+      <circle class="fc s" cx="106" cy="57" r="3.5"/><circle class="fm s" cx="96" cy="57" r="3.5"/><circle class="fy s" cx="86" cy="57" r="3.5"/>
+      <circle class="s" cx="38" cy="118" r="11" style="fill:var(--ink)"/><circle class="fg" cx="38" cy="118" r="4"/>
+      <circle class="s" cx="102" cy="118" r="11" style="fill:var(--ink)"/><circle class="fg" cx="102" cy="118" r="4"/>`),
+    vndo: droid(`
+      <ellipse cx="70" cy="134" rx="46" ry="6" style="fill:#000;opacity:.25"/>
+      <path class="n s" d="M70,10 V2" style="stroke-width:3"/><circle class="fm s blink" cx="70" cy="3" r="4"/>
+      <path class="n s" d="M30,64 q-16,2 -16,22 M110,64 q16,2 16,22" style="stroke-width:5"/>
+      <circle class="fy s" cx="14" cy="88" r="6"/><circle class="fy s" cx="126" cy="88" r="6"/>
+      <rect class="fo s" x="30" y="10" width="80" height="116" rx="12"/>
+      <rect class="s" x="38" y="18" width="64" height="22" rx="7" style="fill:var(--ink)"/>
+      <path class="fy" d="M46,26 l12,5 M94,26 l-12,5" style="stroke:var(--yellow);stroke-width:5;stroke-linecap:round"/>
+      <ellipse class="fy" cx="54" cy="32" rx="5" ry="4" style="fill:var(--yellow)"/><ellipse cx="86" cy="32" rx="5" ry="4" style="fill:var(--yellow)"/>
+      <rect class="fc s" x="38" y="46" width="44" height="52" rx="4" style="fill-opacity:.55"/>
+      <path class="n s" d="M38,62 H82 M38,80 H82" style="stroke-width:2.5"/>
+      <rect class="fm s" x="43" y="50" width="9" height="10" rx="2"/><rect class="fy s" x="58" y="50" width="9" height="10" rx="2"/><rect class="fl s" x="43" y="67" width="9" height="11" rx="2"/><rect class="fv s" x="58" y="67" width="9" height="11" rx="2"/><rect class="fp s" x="43" y="84" width="9" height="10" rx="2"/><rect class="fm s" x="58" y="84" width="9" height="10" rx="2"/>
+      <rect class="fg2 s" x="86" y="48" width="12" height="26" rx="3"/>
+      <circle class="fy s" cx="92" cy="55" r="2.5"/><circle class="fm s" cx="92" cy="63" r="2.5"/><circle class="fc s" cx="92" cy="71" r="2.5"/>
+      <rect class="s" x="38" y="104" width="64" height="14" rx="5" style="fill:var(--ink)"/>
+      <rect class="s" x="40" y="126" width="22" height="9" rx="4" style="fill:var(--ink)"/><rect class="s" x="78" y="126" width="22" height="9" rx="4" style="fill:var(--ink)"/>`),
+  };
+
+  return { cards, droids };
+})();
+if (typeof module !== 'undefined') module.exports = ART;
+
+</script>
+<script>
+(() => {
+'use strict';
+const E = Engine, AR = ART;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const fmtT = t => { const s = Math.floor(t); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const IC = {
+  toxic:  '<svg viewBox="0 0 16 16"><path d="M8 1.2c3 3.8 5 5.9 5 8.6a5 5 0 0 1-10 0c0-2.7 2-4.8 5-8.6z" fill="#fff" stroke="#1f1b3a" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  haste:  '<svg viewBox="0 0 16 16"><path d="M9.5 1 3.5 9H7l-1 6 6.5-8.4H8.7z" fill="#fff" stroke="#1f1b3a" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  slow:   '<svg viewBox="0 0 16 16"><path d="M3 3.5l5 5 5-5M3 8.5l5 5 5-5" fill="none" stroke="#1f1b3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  freeze: '<svg viewBox="0 0 16 16"><path d="M8 1.5v13M2.4 4.7l11.2 6.6M2.4 11.3l11.2-6.6" fill="none" stroke="#1f1b3a" stroke-width="2" stroke-linecap="round"/></svg>',
+  pause:  '<svg viewBox="0 0 14 14"><rect x="2" y="1.5" width="3.6" height="11" rx="1" fill="currentColor"/><rect x="8.4" y="1.5" width="3.6" height="11" rx="1" fill="currentColor"/></svg>',
+  play:   '<svg viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>',
+  skip:   '<svg viewBox="0 0 14 14"><path d="M1.5 1.5v11l8-5.5zM11 1.5h2v11h-2z" fill="currentColor"/></svg>',
+  snd:    '<svg viewBox="0 0 14 14"><path d="M1 5h3l4-3v10L4 9H1z" fill="currentColor"/><path d="M10 4.5q2 2.5 0 5M11.8 2.8q3.4 4.2 0 8.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  mute:   '<svg viewBox="0 0 14 14"><path d="M1 5h3l4-3v10L4 9H1z" fill="currentColor"/><path d="M10 5l3.5 4M13.5 5L10 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+};
+
+/* ---------- state ---------- */
+const POOL = E.POOL;
+const DECKS = [null, null];
+function setupDecks() {
+  DECKS[0] = E.mkDeck([], 'FLYR-9', 'flyr');
+  DECKS[1] = E.mkDeck([], 'VNDO-3', 'vndo'); DECKS[1].label = 'Rival';
+}
+setupDecks();
+const IMPACT = 450;
+let sim = null, seed = 0, mode = 'intro', speed = 1, paused = false, evIdx = 0, soundOn = true;
+let aclock = 0; const later = [];
+const live = new Set();
+const vm = [null, null];
+let msgs = [null, null];
+let firstMount = true;
+let draft = null, rivalRand = null;
+
+const world = $('#world'), screen = $('#screen'), ovs = $('#ovs');
+const N = [{}, {}];
+
+/* ---------- audio ---------- */
+let actx = null;
+function beep(f, d = .09, type = 'square', vol = .04, slide = 0) {
+  if (!soundOn) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(50, f + slide), t + d);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d + .02);
+  } catch (e) {}
+}
+const sfx = {
+  print: () => beep(520, .04, 'square', .018),
+  hit:   (a) => beep(170 + Math.min(a, 30) * -2, .13, 'sawtooth', .05, -70),
+  block: () => beep(300, .08, 'triangle', .05, 120),
+  shield:() => beep(520, .12, 'triangle', .05, 380),
+  heal:  () => { beep(660, .08, 'sine', .05); setTimeout(() => beep(880, .1, 'sine', .05), 70); },
+  toxic: () => beep(220, .16, 'sine', .05, 90),
+  tick:  () => beep(120, .06, 'sine', .04),
+  haste: () => beep(500, .12, 'square', .03, 500),
+  freeze:() => beep(1300, .18, 'triangle', .04, -800),
+  win:   () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, .16, 'triangle', .06), i * 110)),
+  lose:  () => [392, 330, 262, 196].forEach((f, i) => setTimeout(() => beep(f, .2, 'sawtooth', .04), i * 140)),
+};
+
+/* ---------- scheduler + animations (both follow speed / pause) ---------- */
+const after = (ms, fn) => later.push({ at: aclock + ms, fn });
+function runLater(ms) {
+  aclock += ms;
+  for (let i = 0; i < later.length;) {
+    if (later[i].at <= aclock) { const f = later.splice(i, 1)[0]; f.fn(); } else i++;
+  }
+}
+function animate(node, kf, opt, done) {
+  if (reduce && opt.skipReduced) { done && done(); return null; }
+  const a = node.animate(kf, Object.assign({ fill: 'none' }, opt));
+  a.playbackRate = speed; if (paused) a.pause();
+  live.add(a);
+  a.onfinish = () => { live.delete(a); done && done(); };
+  a.oncancel = () => live.delete(a);
+  return a;
+}
+function setSpeed(s) { speed = s; live.forEach(a => a.updatePlaybackRate(s)); document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('sel', +b.dataset.speed === s)); }
+function setPaused(p) {
+  paused = p; live.forEach(a => p ? a.pause() : a.play());
+  const b = $('#bPause'); if (b) { b.innerHTML = p ? IC.play : IC.pause; b.setAttribute('aria-label', p ? 'Resume' : 'Pause'); }
+}
+function cancelAll() { live.forEach(a => a.cancel()); live.clear(); later.length = 0; }
+
+/* ---------- build the static screen ---------- */
+function buildWorld() {
+  world.innerHTML = '';
+  const top = el('div'); top.id = 'topbar';
+  top.innerHTML = `<h1>Print duel</h1><div class="ctl">
+    <button class="btn" id="bPause" aria-label="Pause">${IC.pause}</button>
+    <button class="btn sel" data-speed="1">1x</button><button class="btn" data-speed="2">2x</button><button class="btn" data-speed="4">4x</button>
+    <button class="btn" id="bSnd" aria-label="Sound">${IC.snd}</button></div>`;
+  world.appendChild(top);
+  [1, 0].forEach(side => world.appendChild(buildLane(side)));
+  const fx = el('div'); fx.id = 'fx'; world.appendChild(fx);
+  N.fx = fx;
+  $('#bPause').onclick = () => { if (mode === 'fight') setPaused(!paused); };
+  document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => setSpeed(+b.dataset.speed));
+  $('#bSnd').onclick = () => { soundOn = !soundOn; $('#bSnd').innerHTML = soundOn ? IC.snd : IC.mute; $('#bSnd').classList.toggle('off', !soundOn); };
+}
+
+function buildLane(side) {
+  const deck = DECKS[side];
+  const lane = el('section', 'lane'); lane.dataset.side = side;
+  lane.innerHTML = `<div class="who">
+      <div class="name"><span>${deck.name}</span><small>${side === 0 ? 'You' : (deck.label || 'Rival')}</small></div>
+      <div class="droid"><div class="droid-inner">${AR.droids[deck.droid]}</div></div>
+      <div class="bars"><div class="shield"><i></i><b></b></div><div class="hp"><i class="lag"></i><i class="fill"></i><span></span></div></div>
+      <div class="chips">
+        <span class="chip toxic">${IC.toxic}<b></b></span><span class="chip haste">${IC.haste}<b></b></span>
+        <span class="chip slow">${IC.slow}<b></b></span><span class="chip freeze">${IC.freeze}<b></b></span></div>
+      <div class="pips"></div>
+    </div><div class="slot"></div>`;
+  const n = N[side];
+  Object.assign(n, {
+    lane, droid: $('.droid', lane), shield: $('.shield', lane), shieldFill: $('.shield i', lane), shieldTxt: $('.shield b', lane),
+    hp: $('.hp', lane), hpFill: $('.hp .fill', lane), hpLag: $('.hp .lag', lane), hpTxt: $('.hp span', lane),
+    chips: { toxic: $('.chip.toxic', lane), haste: $('.chip.haste', lane), slow: $('.chip.slow', lane), freeze: $('.chip.freeze', lane) },
+    pips: $('.pips', lane), slot: $('.slot', lane), card: null,
+  });
+  return lane;
+}
+
+function setPips(side, left, cycle) {
+  const n = N[side], total = DECKS[side].cards.length;
+  [...n.pips.querySelectorAll('.pip')].forEach(p => p.remove());
+  for (let i = 0; i < total; i++) { const p = el('i', 'pip' + (i < left ? ' live' : '')); n.pips.appendChild(p); }
+}
+
+/* ---------- cards ---------- */
+function makeCard(card, lastType) {
+  const P = E.cardParts(card);
+  const c = el('div', 'card t-' + card.type);
+  let cells = ''; for (let i = 0; i < card.cost; i++) cells += '<span class="cell"><i></i></span>';
+  c.innerHTML = `<div class="c-head"><span class="c-name">${card.name}</span></div>
+    <div class="c-art">${AR.cards[card.id]}<span class="c-type">${E.TYPE_LABEL[card.type]}</span><span class="rate"></span></div>
+    <div class="c-text">${P.base}${P.bonus.map(b => `<br><em>${b.text}</em>`).join('')}</div>
+    <div class="c-cost">${cells}<span class="c-time"></span></div>`;
+  c._cells = [...c.querySelectorAll('.cell i')]; c._time = $('.c-time', c); c._rate = $('.rate', c);
+  c._bon = [...c.querySelectorAll('em')].map((e, i) => ({ el: e, when: P.bonus[i].when }));
+  return c;
+}
+function cardBack() { return el('div', 'card back', '<span>Print duel</span>'); }
+
+function mount(side, ev) {
+  const s = sim.sides[side], card = s.deck.cards[ev.idx];
+  const node = makeCard(card, s.lastType);
+  N[side].slot.replaceChildren(node); N[side].card = node;
+  setPips(side, ev.left, ev.cycle);
+  if (!firstMount) {
+    animate(node, [{ clipPath: 'inset(0 0 100% 0)', transform: 'translateY(-20px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'translateY(0)' }],
+      { duration: 380, delay: 140, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.2,1)', skipReduced: true });
+    sfx.print();
+  }
+}
+
+function destSide(side, card) {
+  const ks = card.fx.map(f => f.k);
+  if (card.type === 'attack' || card.type === 'toxic') return 1 - side;
+  if (card.type === 'tempo') return (ks.includes('freeze') || ks.includes('slow')) ? 1 - side : side;
+  return side;
+}
+const rectOf = node => {
+  const r = node.getBoundingClientRect(), s = screen.getBoundingClientRect(), k = s.width / 390;
+  return { x: (r.left - s.left) / k, y: (r.top - s.top) / k, w: r.width / k, h: r.height / k };
+};
+
+function flyGhost(side, dest) {
+  const cardEl = N[side].card;
+  if (!cardEl || cardEl.classList.contains('back')) return;
+  const r = rectOf(cardEl), d = rectOf(N[dest].droid);
+  const g = cardEl.cloneNode(true); g.classList.add('ghost'); g.classList.remove('ready');
+  g.style.cssText = `inset:auto;left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
+  N.fx.appendChild(g);
+  const dx = d.x + d.w / 2 - (r.x + r.w / 2), dy = d.y + d.h / 2 - (r.y + r.h / 2);
+  const rot = (dest === side ? -1 : 1) * (side === 0 ? 1 : -1) * 16;
+  animate(g, [
+    { transform: 'translate(0,0) scale(1) rotate(0)', filter: 'brightness(1)', opacity: 1, offset: 0, easing: 'ease-out' },
+    { transform: 'translate(0,0) scale(1.05) rotate(0)', filter: 'brightness(1.4)', opacity: 1, offset: .2, easing: 'cubic-bezier(.5,0,.9,.55)' },
+    { transform: `translate(${dx}px,${dy}px) scale(.22) rotate(${rot}deg)`, filter: 'brightness(1.2)', opacity: 1, offset: .78 },
+    { transform: `translate(${dx}px,${dy}px) scale(.05) rotate(${rot}deg)`, filter: 'brightness(1.2)', opacity: 0, offset: 1 },
+  ], { duration: 600, fill: 'forwards' }, () => g.remove());
+}
+
+/* ---------- popups ---------- */
+function pop(side, text, cls, opts = {}) {
+  const d = rectOf(N[side].droid);
+  const p = el('div', 'pop ' + cls + (opts.sm ? ' sm' : ''), text);
+  const x = d.x + d.w / 2 + (opts.dx || 0) + (Math.random() * 20 - 10), y = d.y + (opts.y != null ? opts.y : 38);
+  p.style.left = x + 'px'; p.style.top = y + 'px'; N.fx.appendChild(p);
+  animate(p, [
+    { transform: 'translate(-50%,-50%) scale(.5)', opacity: 0 },
+    { transform: 'translate(-50%,-70%) scale(1.15)', opacity: 1, offset: .2 },
+    { transform: 'translate(-50%,-150%) scale(1)', opacity: 1, offset: .7 },
+    { transform: 'translate(-50%,-190%) scale(.95)', opacity: 0 },
+  ], { duration: 900, easing: 'ease-out', fill: 'forwards' }, () => p.remove());
+}
+function ring(side, color) {
+  const d = rectOf(N[side].droid), r = el('div', 'ring');
+  r.style.cssText = `--c:${color};left:${d.x + d.w / 2}px;top:${d.y + d.h / 2}px`; N.fx.appendChild(r);
+  animate(r, [{ transform: 'scale(.4)', opacity: 1 }, { transform: 'scale(3.4)', opacity: 0 }], { duration: 560, easing: 'ease-out', fill: 'forwards' }, () => r.remove());
+}
+function hitFlash(side, big) {
+  const d = N[side].droid;
+  animate(d, [{ transform: 'translateX(0)', filter: 'brightness(1)' }, { transform: `translateX(${side ? 8 : -8}px)`, filter: 'brightness(2.4) saturate(.3)', offset: .3 }, { transform: `translateX(${side ? -4 : 4}px)`, filter: 'brightness(1)', offset: .7 }, { transform: 'translateX(0)' }], { duration: 300, skipReduced: true });
+}
+function lunge(side, dest) {
+  if (dest === side) { animate(N[side].droid, [{ transform: 'scale(1)' }, { transform: 'scale(1.1)' }, { transform: 'scale(1)' }], { duration: 260, skipReduced: true }); return; }
+  const dy = side === 0 ? -14 : 14;
+  animate(N[side].droid, [{ transform: 'translateY(0)' }, { transform: `translateY(${dy}px) scale(1.08)`, offset: .4 }, { transform: 'translateY(0)' }], { duration: 300, skipReduced: true });
+}
+function shake(amount) {
+  const a = clamp(amount / 5, 1, 7);
+  animate(world, [{ transform: 'translate(0,0)' }, { transform: `translate(${a}px,${-a * .6}px)` }, { transform: `translate(${-a}px,${a * .5}px)` }, { transform: `translate(${a * .5}px,0)` }, { transform: 'translate(0,0)' }], { duration: 240, skipReduced: true });
+}
+
+/* ---------- events ---------- */
+function addMsg(side, part) { if (msgs[side]) msgs[side].parts.push(part); }
+
+function processEvents() {
+  const evs = sim.events;
+  while (evIdx < evs.length) {
+    const ev = evs[evIdx++];
+    switch (ev.type) {
+      case 'cardStart': mount(ev.side, ev); break;
+      case 'cycle':
+        if (ev.cycle > 1) { N[ev.side].pips.classList.remove('flash'); void N[ev.side].pips.offsetWidth; N[ev.side].pips.classList.add('flash'); beep(300, .1, 'triangle', .03, 200); msgs[ev.side] = msgs[ev.side] || { name: null, parts: [] }; msgs[ev.side].shuffle = true; }
+        break;
+      case 'play': {
+        const card = sim.sides[ev.side].deck.cards[ev.idx], dest = destSide(ev.side, card);
+        flyGhost(ev.side, dest); lunge(ev.side, dest);
+        msgs[ev.side] = { name: card.name, parts: [], trig: ev.triggered };
+        break;
+      }
+      case 'hit': {
+        addMsg(ev.src, ev.absorbed ? `${ev.amount} damage (${ev.absorbed} blocked)` : `${ev.amount} damage`);
+        after(IMPACT, () => {
+          const v = vm[ev.side]; v.shield = Math.max(0, v.shield - ev.absorbed); v.hp -= ev.hpLoss; v.lagT = aclock + 380;
+          hitFlash(ev.side);
+          if (ev.hpLoss > 0) pop(ev.side, '-' + ev.hpLoss, 'dmg');
+          if (ev.absorbed > 0) pop(ev.side, ev.hpLoss > 0 ? 'blocked ' + ev.absorbed : 'Blocked ' + ev.absorbed, 'shd', { sm: true, y: 78 });
+          if (ev.absorbed > 0 && ev.hpLoss === 0) ring(ev.side, 'var(--cyan)');
+          shake(ev.hpLoss + ev.absorbed * .5); ev.absorbed && !ev.hpLoss ? sfx.block() : sfx.hit(ev.amount);
+        });
+        break;
+      }
+      case 'shield':
+        addMsg(ev.side, `+${ev.amount} shield`);
+        after(IMPACT, () => { vm[ev.side].shield += ev.amount; ring(ev.side, 'var(--cyan)'); pop(ev.side, '+' + ev.amount, 'shd'); sfx.shield(); });
+        break;
+      case 'heal':
+        addMsg(ev.side, (ev.amount ? `+${ev.amount} repaired` : 'already full') + (ev.cleanse ? `, cleansed ${ev.cleanse} toxic` : ''));
+        after(IMPACT, () => { vm[ev.side].hp += ev.amount; vm[ev.side].lag = Math.max(vm[ev.side].lag, vm[ev.side].hp); if (ev.amount || ev.cleanse) { ring(ev.side, 'var(--lime)'); sfx.heal(); } if (ev.amount) pop(ev.side, '+' + ev.amount, 'rep'); if (ev.cleanse) pop(ev.side, 'cleansed ' + ev.cleanse, 'tox', { sm: true, y: 100 }); });
+        break;
+      case 'status': {
+        const who = ev.kind === 'haste' ? ev.side : ev.src;
+        const label = { toxic: `${ev.v} toxic`, haste: `timer +${Math.round(ev.v * 100)}% for ${ev.dur}s`, slow: `their timer -${Math.round(ev.v * 100)}% for ${ev.dur}s`, freeze: `froze them ${ev.dur}s` }[ev.kind];
+        addMsg(who, label);
+        after(IMPACT, () => {
+          const t = { toxic: ['+' + ev.v + ' toxic', 'tox', ev.side, sfx.toxic], haste: ['Haste', 'hst', ev.side, sfx.haste], slow: ['Slowed', 'tox', ev.side, sfx.freeze], freeze: ['Frozen', 'frz', ev.side, sfx.freeze] }[ev.kind];
+          pop(t[2], t[0], t[1], { sm: true }); ring(t[2], ev.kind === 'haste' ? 'var(--yellow)' : ev.kind === 'toxic' ? 'var(--violet)' : 'var(--cyan)'); t[3]();
+        });
+        break;
+      }
+      case 'toxic': {
+        const v = vm[ev.side]; v.hp -= ev.amount; v.lagT = aclock + 380;
+        pop(ev.side, '-' + ev.amount, 'tox', { sm: true, y: 100 }); sfx.tick(); hitFlash(ev.side);
+        break;
+      }
+      case 'overload':
+        vm[0].hp -= ev.amount; vm[1].hp -= ev.amount; vm[0].lagT = vm[1].lagT = aclock + 380;
+        pop(0, '-' + ev.amount, 'dmg', { sm: true, y: 100 }); pop(1, '-' + ev.amount, 'dmg', { sm: true, y: 100 }); shake(ev.amount * 2); sfx.tick();
+        break;
+      case 'end':
+        after(IMPACT + 350, () => finish(false));
+        break;
+    }
+  }
+}
+
+/* ---------- per-frame view ---------- */
+function updateView(dtReal) {
+  if (!sim) return;
+  for (let i = 0; i < 2; i++) {
+    const s = sim.sides[i], n = N[i], v = vm[i], a = s.active;
+    const c = n.card;
+    if (c && a && !c.classList.contains('back')) {
+      const p = a.progress, cost = a.card.cost;
+      for (let k = 0; k < c._cells.length; k++) c._cells[k].style.width = (clamp(p - k, 0, 1) * 100) + '%';
+      c._time.textContent = Math.max(0, cost - p).toFixed(1) + 's';
+      const r = s.rate;
+      c._rate.className = 'rate' + (r === 0 ? ' freeze' : r > 1.001 ? ' up' : r < .999 ? ' down' : '');
+      c._rate.textContent = r === 0 ? 'Frozen' : '×' + r.toFixed(1);
+      c.classList.toggle('frozen', r === 0);
+      c.classList.toggle('ready', !sim.over && r > 0 && cost - p < .5);
+      c._bon.forEach(b => b.el.classList.toggle('on', sim.condNow(i, b.when)));
+    }
+    if (v.lag > v.hp && aclock > v.lagT) v.lag = Math.max(v.hp, v.lag - dtReal * speed * 30); else if (v.lag < v.hp) v.lag = v.hp;
+    const hpv = Math.max(0, v.hp);
+    n.hpFill.style.width = (hpv / s.maxHp * 100) + '%'; n.hpLag.style.width = (Math.max(0, v.lag) / s.maxHp * 100) + '%';
+    n.hpTxt.textContent = Math.ceil(hpv) + '/' + s.maxHp; n.hp.classList.toggle('low', hpv / s.maxHp < .3);
+    n.shieldFill.style.width = clamp(v.shield / 40, 0, 1) * 100 + '%';
+    n.shieldTxt.textContent = v.shield > 0 ? 'Shield ' + v.shield : ''; n.shield.classList.toggle('on', v.shield > 0);
+    const t = sim.t;
+    const hs = s.haste.reduce((x, m) => x + m.v, 0), hr = s.haste.length ? Math.max(...s.haste.map(m => m.until)) - t : 0;
+    const ss = s.slow.reduce((x, m) => x + m.v, 0), sr = s.slow.length ? Math.max(...s.slow.map(m => m.until)) - t : 0;
+    const fr = s.frozenUntil - t;
+    const setChip = (k, on, txt) => { const ch = n.chips[k]; ch.classList.toggle('on', on); if (on) $('b', ch).textContent = txt; };
+    setChip('toxic', s.toxic > 0, s.toxic);
+    setChip('haste', hs > 0 && hr > 0, '+' + Math.round(hs * 100) + '% ' + hr.toFixed(1) + 's');
+    setChip('slow', ss > 0 && sr > 0, '-' + Math.round(ss * 100) + '% ' + sr.toFixed(1) + 's');
+    setChip('freeze', fr > 0, fr.toFixed(1) + 's');
+    n.droid.classList.toggle('frozen', fr > 0 && !sim.over);
+  }
+}
+
+/* ---------- fight flow ---------- */
+function newSeed() { return 1000 + Math.floor(Math.random() * 9000); }
+
+function randomOf(arr, rnd) { return arr[Math.floor(rnd() * arr.length)]; }
+
+function offer(n) {
+  const have = DECKS[0].cards, out = [];
+  const fits = POOL.filter(c => have.some(h => E.linked(c, h)));
+  if (fits.length) out.push(randomOf(fits, Math.random));
+  while (out.length < n) { const c = randomOf(POOL, Math.random); if (!out.some(o => o.id === c.id)) out.push(c); }
+  return out.sort(() => Math.random() - .5);
+}
+
+function refreshPips(side) { const s = sim.sides[side]; setPips(side, s.bag.length - s.pos, s.cycle); }
+
+function startFight() {
+  cancelAll(); hideOverlays(); draft = null;
+  seed = newSeed(); rivalRand = E.rng(seed ^ 0x9e3779b9);
+  setupDecks(); buildWorld();
+  sim = E.create(DECKS[0], DECKS[1], seed); sim.draftEvery = E.DRAFT_EVERY;
+  evIdx = 0; msgs = [null, null]; firstMount = true; aclock = 0; acc = 0;
+  for (let i = 0; i < 2; i++) { vm[i] = { hp: DECKS[i].maxHp, lag: DECKS[i].maxHp, lagT: 0, shield: 0 }; N[i].slot.replaceChildren(cardBack()); setPips(i, 0, 0); }
+  for (let k = 0; k < E.RIVAL_START; k++) sim.addCard(1, randomOf(POOL, rivalRand));
+  speed = speed || 1; setSpeed(speed); setPaused(false);
+  updateView(0);
+  mode = 'opening';
+  openingPick(0);
+}
+
+function openingPick(k) {
+  if (k >= E.PLAYER_START) return beginFight();
+  showPick(offer(3), { title: 'Pick card ' + (k + 1) + ' of ' + E.PLAYER_START }, card => { sim.addCard(0, card); openingPick(k + 1); });
+}
+
+function beginFight() {
+  hideOverlays();
+  sim.step(); processEvents(); firstMount = false;
+  updateView(0);
+  mode = 'fight';
+  sfx.print();
+}
+
+function beginDraft() {
+  sim.draftPending = false; mode = 'draft';
+  const theirs = randomOf(POOL, rivalRand);
+  sim.addCard(1, theirs); refreshPips(1);
+  showPick(offer(2), { title: 'Pick a card', timed: true, note: DECKS[1].name + ' picked ' + theirs.name }, card => {
+    sim.addCard(0, card); refreshPips(0); hideOverlays(); acc = 0; mode = 'fight';
+  });
+}
+
+function showPick(cards, opts, onPick) {
+  const o = el('div', 'ov pick'), n = cards.length;
+  o.innerHTML = '<h2>' + opts.title + '</h2>'
+    + (opts.timed ? '<div class="pk-time"><b>' + E.PICK_TIME + '</b><div class="pk-bar"><i></i></div></div>' : '')
+    + '<div class="pk-fan"></div>' + (opts.note ? '<div class="pk-note">' + opts.note + '</div>' : '');
+  const fan = $('.pk-fan', o), choices = [];
+  const spread = n === 3 ? 118 : 184, tilt = n === 3 ? 6 : 12, sc = n === 3 ? .67 : .84;
+  const st = { done: false, timed: !!opts.timed, deadline: performance.now() + E.PICK_TIME * 1000, shown: -1 };
+  cards.forEach((card, i) => {
+    const k = i - (n - 1) / 2;
+    const w = el('div', 'pk-card'); w.tabIndex = 0; w.setAttribute('role', 'button'); w.setAttribute('aria-label', 'Pick ' + card.name);
+    w.style.cssText = '--x:' + (k * spread) + 'px;--y:' + (k * k * 8) + 'px;--r:' + (k * tilt) + 'deg;--s:' + sc + ';--d:' + (i * 70) + 'ms';
+    const c = makeCard(card); c._time.textContent = card.cost + 's'; w.appendChild(c); fan.appendChild(w);
+    const choose = () => {
+      if (st.done) return;
+      st.done = true; w.classList.add('chosen'); fan.classList.add('done'); sfx.print();
+      setTimeout(() => { draft = null; onPick(card); }, 300);
+    };
+    w.onclick = choose; w.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') choose(); };
+    choices.push(choose);
+  });
+  st.chooseRandom = () => randomOf(choices, Math.random)();
+  if (opts.timed) { st.num = $('.pk-time b', o); st.bar = $('.pk-bar i', o); st.box = $('.pk-time', o); }
+  draft = st;
+  showOverlay(o);
+}
+
+function tickDraft() {
+  if (!draft || !draft.timed || draft.done) return;
+  const rem = Math.max(0, (draft.deadline - performance.now()) / 1000);
+  draft.bar.style.width = Math.min(100, rem / E.PICK_TIME * 100) + '%';
+  const sec = Math.ceil(rem);
+  if (sec !== draft.shown) { draft.shown = sec; draft.num.textContent = sec; draft.box.classList.toggle('low', sec <= 3); if (sec <= 3 && sec > 0) sfx.tick(); }
+  if (rem <= 0) draft.chooseRandom();
+}
+
+function markDead(res) {
+  const lose = res === 'lose' || res === 'draw', winRival = res === 'win' || res === 'draw';
+  if (lose) { N[0].droid.style.setProperty('--r', '-14deg'); N[0].droid.classList.add('dead'); }
+  if (winRival) { N[1].droid.style.setProperty('--r', '14deg'); N[1].droid.classList.add('dead'); }
+}
+
+function finish(skipped) {
+  if (mode === 'result') return;
+  mode = 'result';
+  markDead(sim.result);
+  (sim.result === 'win' ? sfx.win : sim.result === 'lose' ? sfx.lose : sfx.tick)();
+  setTimeout(showResult, skipped ? 150 : 700);
+}
+
+/* ---------- overlays ---------- */
+function hideOverlays() { ovs.innerHTML = ''; }
+function showOverlay(node) { hideOverlays(); ovs.appendChild(node); }
+
+function showIntro() {
+  mode = 'intro';
+  const o = el('div', 'ov');
+  o.innerHTML = `<h2>Print duel</h2>
+    <div class="vs"><div>${AR.droids.flyr}</div><b>vs</b><div>${AR.droids.vndo}</div></div>
+    <ul class="rules">
+      <li>You start with an empty deck. Pick 3 cards to open the fight. Each card charges for as many seconds as its cost, then fires.</li>
+      <li>Every 10 seconds the fight pauses and you pick 1 of 2 new cards. You get 7 seconds to choose.</li>
+      <li>A new card prints next, so your pick shows up right away. Cards that work together beat a pile of good ones.</li>
+    </ul>
+    <div class="cta"><button class="big go" id="goStart">Start</button></div>`;
+  showOverlay(o);
+  $('#goStart').onclick = () => startFight();
+}
+
+function impactText(card, st) {
+  if (!st.plays) return 'never printed';
+  const k = card.fx[0].k, a = Math.round(st.amount * 10) / 10;
+  return { dmg: a + ' damage', shield: a + ' shield', heal: a + ' repaired', toxic: a + ' toxic', haste: a + 's of haste', slow: a + 's slowed', freeze: a + 's frozen' }[k];
+}
+function showResult(tab = 0) {
+  mode = 'result';
+  const res = sim.result, s0 = sim.sides[0], s1 = sim.sides[1];
+  const title = res === 'win' ? 'You win' : res === 'lose' ? 'You lose' : 'Double knockout';
+  const col = res === 'win' ? 'var(--lime)' : res === 'lose' ? 'var(--magenta)' : 'var(--yellow)';
+  const s = sim.sides[tab], deck = DECKS[tab];
+  const rows = deck.cards.map((c, i) => ({ c, st: s.stats[i] })).sort((a, b) => b.st.plays - a.st.plays || b.st.amount - a.st.amount);
+  const o = el('div', 'ov'); o.style.padding = '0'; o.style.background = 'rgba(20,16,44,.55)';
+  o.innerHTML = `<div class="sheet" style="--c1:${col}">
+    <h2>${title}</h2>
+    <p class="sub">${res === 'draw' ? 'Both droids went down on the same tick' : (res === 'win' ? 'Your ' + DECKS[0].name : DECKS[1].label) + ' won'} after ${fmtT(sim.t)}, against ${DECKS[1].label}. You completed ${s0.cycle} cycle${s0.cycle === 1 ? '' : 's'}, the rival ${s1.cycle}.</p>
+    <div class="tabs"><button class="btn ${tab === 0 ? 'sel' : ''}" data-t="0">Your deck</button><button class="btn ${tab === 1 ? 'sel' : ''}" data-t="1">${DECKS[1].label}</button></div>
+    <div>${rows.map(({ c, st }) => `<div class="rrow t-${c.type} ${st.plays ? '' : 'dim'}"><div class="th">${AR.cards[c.id]}</div><div class="rn">${c.name}<small>${c.cost}s, ${E.TYPE_LABEL[c.type].toLowerCase()}</small></div><div class="rp">${st.plays ? '×' + st.plays : ''}</div><div class="ri">${impactText(c, st)}</div></div>`).join('')}</div>
+    <p class="rsum">${deck.name === 'FLYR-9' ? 'Your deck' : DECKS[1].label} dealt ${s.tot.dmg - s.tot.absorbedByEnemy} direct damage (${s.tot.absorbedByEnemy} blocked by shields) and ${s.tot.toxic} toxic damage. It repaired ${s.tot.heal}, cleansed ${s.tot.cleansed || 0} toxic and gained ${s.tot.shield} shield.</p>
+    <div class="cta"><button class="big go" id="rNew">New fight</button></div>
+  </div>`;
+  showOverlay(o);
+  o.querySelectorAll('[data-t]').forEach(b => b.onclick = () => showResult(+b.dataset.t));
+  $('#rNew').onclick = () => startFight();
+}
+
+/* ---------- main loop ---------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (sim && (mode === 'fight' || mode === 'result' || mode === 'draft') && !paused) {
+    runLater(dt * 1000 * speed);
+    if (mode === 'fight' && !sim.over) {
+      acc += dt * speed;
+      while (acc >= E.DT && !sim.over && !sim.draftPending) { sim.step(); acc -= E.DT; processEvents(); }
+      if (sim.draftPending) beginDraft();
+    }
+    if (sim.over && evIdx < sim.events.length) processEvents();
+  }
+  tickDraft();
+  updateView(dt);
+  requestAnimationFrame(frame);
+}
+let acc = 0;
+
+/* ---------- fit to viewport ---------- */
+const compactMq = matchMedia('(max-width:520px), (pointer:coarse)');
+function fit() {
+  const compact = compactMq.matches, fw = compact ? 390 : 414, fh = compact ? 844 : 868;
+  const cs = getComputedStyle(document.documentElement);
+  const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+  const vw = window.visualViewport ? window.visualViewport.width : document.documentElement.clientWidth;
+  const vh = window.visualViewport ? window.visualViewport.height : innerHeight;
+  const aw = vw - (compact ? 0 : 32), ah = vh - pad - (compact ? 0 : 32);
+  const k = compact ? Math.min(aw / fw, ah / fh) : Math.min(aw / fw, ah / fh, 1.3);
+  const f = $('#fit'); f.style.width = fw * k + 'px'; f.style.height = fh * k + 'px';
+  $('#frame').style.transform = `scale(${k})`;
+}
+addEventListener('resize', fit); addEventListener('orientationchange', fit); fit();
+
+buildWorld();
+for (let i = 0; i < 2; i++) { vm[i] = { hp: DECKS[i].maxHp, lag: DECKS[i].maxHp, lagT: 0, shield: 0 }; N[i].slot.replaceChildren(cardBack()); setPips(i, DECKS[i].cards.length, 0); N[i].hpTxt.textContent = DECKS[i].maxHp + '/' + DECKS[i].maxHp; N[i].hpFill.style.width = '100%'; N[i].hpLag.style.width = '100%'; }
+seed = newSeed(); showIntro();
+requestAnimationFrame(frame);
+window.__pd = { get sim() { return sim; }, startFight, setSpeed, makeCard };
+})();
+
+</script>
+</body>
+</html>
