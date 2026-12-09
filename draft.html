@@ -964,6 +964,9 @@ function lunge(side, dest) {
   const dy = side === 0 ? -14 : 14;
   animate(N[side].droid, [{ transform: 'translateY(0)' }, { transform: `translateY(${dy}px) scale(1.08)`, offset: .4 }, { transform: 'translateY(0)' }], { duration: 300, skipReduced: true });
 }
+function bounce(side) {
+  animate(N[side].droid, [{ transform: 'scale(1)' }, { transform: 'scale(1.14)', offset: .35 }, { transform: 'scale(1)' }], { duration: 260, skipReduced: true });
+}
 function shake(amount) {
   const a = clamp(amount / 5, 1, 7);
   animate(world, [{ transform: 'translate(0,0)' }, { transform: `translate(${a}px,${-a * .6}px)` }, { transform: `translate(${-a}px,${a * .5}px)` }, { transform: `translate(${a * .5}px,0)` }, { transform: 'translate(0,0)' }], { duration: 240, skipReduced: true });
@@ -1125,13 +1128,12 @@ function cinematic(b, job, last, done) {
   }
 
   after(T.lift + T.rest, () => {
-    lunge(side, destSide(side, job.card));
     const items = job.effects.map(e => ({ e, d: describe(e) }));
     items.filter(x => !x.d).forEach(x => applyEffect(x.e));
     const shown = items.filter(x => x.d);
     if (!shown.length) return after(250, land);
     let pending = shown.length;
-    shown.forEach((x, i) => after(i * T.stagger, () => flyIcon(x, cx, i - (shown.length - 1) / 2, () => { applyEffect(x.e); if (--pending === 0) after(120, land); })));
+    shown.forEach((x, i) => after(i * T.stagger, () => flyIcon(x, cx, i - (shown.length - 1) / 2, () => { bounce(x.d.to); applyEffect(x.e); if (--pending === 0) after(120, land); })));
   });
 }
 
