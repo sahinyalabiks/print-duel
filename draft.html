@@ -278,7 +278,7 @@ svg .fv{fill:var(--violet)} svg .fl{fill:var(--lime)} svg .fo{fill:var(--orange)
 const Engine = (() => {
   const DT = 0.05, TPS = Math.round(1 / DT);
   const PLAYER_START = 3, RIVAL_START = 2, DRAFT_EVERY = 10, PICK_TIME = 7;
-  const OVERLOAD_AT = 60, SHIELD_CAP = 40, TOXIC_CAP = 10, HP = 70, DECK_SIZE = 8;
+  const OVERLOAD_AT = 60, SHIELD_CAP = 40, TOXIC_CAP = 10, HP = 50, DECK_SIZE = 8;
 
   function rng(seed) {
     let a = seed >>> 0;
@@ -297,23 +297,23 @@ const Engine = (() => {
     C('milk', 'Expired milk', 'toxic', 2, [{ k: 'toxic', v: 2 }]),
     C('spam', 'Spam blast', 'toxic', 3, [{ k: 'toxic', v: 4 }]),
     C('mold', 'Mold bloom', 'toxic', 4, [{ k: 'toxic', v: 5 }]),
-    C('stapler', 'Stapler snap', 'attack', 2, [{ k: 'dmg', v: 4 }], [{ when: { prev: 'toxic' }, fx: [{ k: 'dmg', v: 4 }] }], [{ type: 'toxic' }]),
+    C('stapler', 'Stapler snap', 'attack', 2, [{ k: 'dmg', v: 4 }], [{ when: { foeToxic: true }, fx: [{ k: 'dmg', v: 4 }] }], [{ type: 'toxic' }]),
     C('shredder', 'Paper shredder', 'attack', 3, [{ k: 'dmg', v: 8, per: 'foeToxic', mul: 2.5 }], [], [{ type: 'toxic' }]),
     C('laminate', 'Laminate', 'shield', 1, [{ k: 'shield', v: 2 }]),
     C('coinslot', 'Coin slot', 'shield', 2, [{ k: 'shield', v: 5 }]),
-    C('shutter', 'Riot shutter', 'shield', 3, [{ k: 'shield', v: 6 }], [{ when: { prev: 'attack' }, fx: [{ k: 'shield', v: 5 }] }], [{ type: 'attack' }]),
+    C('shutter', 'Riot shutter', 'shield', 3, [{ k: 'shield', v: 6 }], [{ when: { myToxic: true }, fx: [{ k: 'shield', v: 5 }] }], [{ type: 'toxic' }]),
     C('bulk', 'Bulk order', 'shield', 4, [{ k: 'shield', v: 10 }]),
     C('crusher', 'Crate crusher', 'attack', 3, [{ k: 'dmg', v: 5, per: 'myShield', mul: 1 }], [], [{ type: 'shield' }]),
     C('solvent', 'Solvent spray', 'attack', 3, [{ k: 'dmg', v: 2, strip: true }]),
     C('holepunch', 'Hole punch', 'attack', 2, [{ k: 'dmg', v: 5, pierce: true }]),
-    C('shake', 'Shake machine', 'attack', 3, [{ k: 'dmg', v: 7 }], [{ when: { prev: 'shield' }, fx: [{ k: 'dmg', v: 7 }] }], [{ type: 'shield' }]),
+    C('shake', 'Shake machine', 'attack', 3, [{ k: 'dmg', v: 7 }], [{ when: { myShield: true }, fx: [{ k: 'dmg', v: 7 }] }], [{ type: 'shield' }]),
     C('rushprint', 'Rush print', 'tempo', 1, [{ k: 'haste', v: 0.5, d: 2 }]),
     C('espresso', 'Espresso shot', 'tempo', 2, [{ k: 'haste', v: 0.4, d: 5 }]),
     C('icecube', 'Ice cube', 'tempo', 1, [{ k: 'freeze', d: 1 }]),
     C('coldsoda', 'Cold soda', 'tempo', 3, [{ k: 'freeze', d: 3 }]),
     C('jammed', 'Jammed chute', 'tempo', 5, [{ k: 'slow', v: 0.5, d: 10 }]),
     C('papercut', 'Paper cut', 'attack', 1, [{ k: 'dmg', v: 1, grow: 1 }], [], [{ k: 'haste' }]),
-    C('overnight', 'Overnight delivery', 'attack', 3, [{ k: 'dmg', v: 7 }], [{ when: { prev: 'tempo' }, fx: [{ k: 'dmg', v: 5 }] }], [{ type: 'tempo' }]),
+    C('overnight', 'Overnight delivery', 'attack', 3, [{ k: 'dmg', v: 7 }], [{ when: { myHaste: true }, fx: [{ k: 'dmg', v: 5 }] }], [{ k: 'haste' }]),
     C('hotcoffee', 'Hot coffee', 'attack', 4, [{ k: 'dmg', v: 10 }], [{ when: { foeDisabled: true }, fx: [{ k: 'dmg', v: 7 }] }], [{ k: 'freeze' }, { k: 'slow' }]),
     C('banner', 'Banner print', 'attack', 5, [{ k: 'dmg', v: 15 }]),
     C('mega', 'Mega dispenser', 'attack', 5, [{ k: 'dmg', v: 14 }]),
@@ -345,7 +345,7 @@ const Engine = (() => {
     return '';
   }
   const bonusFx = f => f.k === 'dmg' ? '+' + f.v : f.k === 'shield' ? '+' + f.v + ' shield' : fxText(f);
-  const whenText = w => w.prev ? 'After ' + TYPE_LABEL[w.prev].toLowerCase() : 'If frozen or slowed';
+  const whenText = w => w.foeToxic ? 'If they are toxic' : w.myToxic ? 'If you are toxic' : w.myShield ? 'While shielded' : w.myHaste ? 'While hasted' : 'If frozen or slowed';
   function cardParts(card) {
     return { base: card.fx.map(fxText).join('. '), bonus: card.bonus.map(b => ({ when: b.when, text: whenText(b.when) + ': ' + b.fx.map(bonusFx).join(', ') })) };
   }
@@ -370,7 +370,7 @@ const Engine = (() => {
     };
     const mk = deck => ({
       deck, hp: deck.maxHp, maxHp: deck.maxHp, shield: 0, toxic: 0,
-      bag: [], pos: 0, cycle: 0, active: null, lastType: null,
+      bag: [], pos: 0, cycle: 0, active: null,
       haste: [], slow: [], frozenUntil: 0, rate: 1,
       stats: deck.cards.map(() => ({ plays: 0, amount: 0 })),
       tot: { dmg: 0, absorbedByEnemy: 0, toxic: 0, overload: 0, heal: 0, shield: 0 },
@@ -380,7 +380,9 @@ const Engine = (() => {
     const emit = e => { e.t = sim.t; sim.events.push(e); };
     const disabledNow = s => s.frozenUntil > sim.t + 1e-9 || s.slow.length > 0;
 
-    sim.condNow = (si, w) => w.prev ? sides[si].lastType === w.prev : w.foeDisabled ? disabledNow(sides[1 - si]) : false;
+    const stateOf = s => ({ shield: s.shield, toxic: s.toxic, disabled: disabledNow(s), hasted: s.haste.length > 0 });
+    const holds = (me, foe, w) => w.foeToxic ? foe.toxic > 0 : w.myToxic ? me.toxic > 0 : w.myShield ? me.shield > 0 : w.myHaste ? me.hasted : w.foeDisabled ? foe.disabled : false;
+    sim.condNow = (si, w) => holds(stateOf(sides[si]), stateOf(sides[1 - si]), w);
 
     function startNext(si) {
       const s = sides[si];
@@ -399,7 +401,7 @@ const Engine = (() => {
       }
       let triggered = false;
       for (const b of card.bonus) {
-        const ok = b.when.prev ? snap[si].last === b.when.prev : b.when.foeDisabled ? snap[1 - si].disabled : false;
+        const ok = holds(snap[si], snap[1 - si], b.when);
         if (!ok) continue;
         triggered = true;
         for (const tf of b.fx) { const ex = fx.find(f => f.k === tf.k); if (ex && tf.v != null) ex.v += tf.v; else fx.push({ ...tf }); }
@@ -470,7 +472,7 @@ const Engine = (() => {
       }
 
       if (ready.length) {
-        const snap = sides.map(s => ({ shield: s.shield, toxic: s.toxic, last: s.lastType, disabled: disabledNow(s) }));
+        const snap = sides.map(stateOf);
         const plays = ready.map(si => {
           const s = sides[si], a = s.active;
           const { fx, triggered } = buildFx(si, a.card, a.idx, snap);
@@ -479,7 +481,7 @@ const Engine = (() => {
         });
         for (const p of plays) for (const f of p.fx) applyFx(p.si, p.a.idx, f, 1);
         for (const p of plays) for (const f of p.fx) applyFx(p.si, p.a.idx, f, 2);
-        for (const p of plays) { sides[p.si].stats[p.a.idx].plays++; sides[p.si].lastType = p.a.card.type; }
+        for (const p of plays) { sides[p.si].stats[p.a.idx].plays++; }
         sim._plays = plays;
       } else sim._plays = [];
 
@@ -925,7 +927,7 @@ function renderGrave(side, n) {
 }
 
 /* ---------- cards ---------- */
-function makeCard(card, lastType) {
+function makeCard(card) {
   const P = E.cardParts(card);
   const c = el('div', 'card t-' + card.type);
   let cells = ''; for (let i = 0; i < card.cost; i++) cells += '<span class="cell"><i></i></span>';
@@ -941,7 +943,7 @@ function cardBack() { return el('div', 'card back', '<span>Print duel</span>'); 
 
 function mount(side, ev) {
   const s = sim.sides[side], card = s.deck.cards[ev.idx];
-  const node = makeCard(card, s.lastType);
+  const node = makeCard(card);
   N[side].slot.replaceChildren(node); N[side].card = node;
   if (!firstMount) {
     animate(node, [{ clipPath: 'inset(0 0 100% 0)', transform: 'translateY(-20px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'translateY(0)' }],
