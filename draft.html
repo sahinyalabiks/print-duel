@@ -106,7 +106,7 @@ svg .fv{fill:var(--violet)} svg .fl{fill:var(--lime)} svg .fo{fill:var(--orange)
 .gy{position:relative;height:52px;margin-top:auto}
 .gcard{position:absolute;left:50%;margin-left:-14px;width:28px;height:40px;border-radius:5px;border:2px solid #5a5296;background:var(--ink)}
 .card{--tc:var(--magenta);position:absolute;inset:0;padding:10px;border-radius:18px;background:var(--paper);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--tc);display:flex;flex-direction:column;gap:8px;color:var(--ink);overflow:hidden}
-.card.t-attack{--tc:var(--magenta)} .card.t-shield{--tc:var(--cyan)} .card.t-tempo{--tc:var(--yellow)} .card.t-toxic{--tc:var(--violet)} .card.t-heal{--tc:var(--lime)}
+.card.t-attack{--tc:var(--magenta)} .card.t-shield{--tc:var(--cyan)} .card.t-tempo{--tc:var(--yellow)} .card.t-toxic{--tc:var(--violet)}
 .card.ghost{z-index:40;overflow:visible}
 .c-head{display:flex;align-items:center;justify-content:space-between;gap:6px;height:28px}
 .c-name{font:400 17px/1 var(--display);white-space:nowrap}
@@ -157,7 +157,7 @@ svg .fv{fill:var(--violet)} svg .fl{fill:var(--lime)} svg .fo{fill:var(--orange)
 .tabs .btn{flex:1;height:36px;font-size:14px}
 .dlist{display:flex;flex-direction:column;gap:8px;width:100%}
 .drow{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:13px;padding:6px 10px 6px 6px;box-shadow:3px 3px 0 var(--tc,var(--magenta))}
-.drow.t-attack{--tc:var(--magenta)} .drow.t-shield{--tc:var(--cyan)} .drow.t-tempo{--tc:var(--yellow)} .drow.t-toxic{--tc:var(--violet)} .drow.t-heal{--tc:var(--lime)}
+.drow.t-attack{--tc:var(--magenta)} .drow.t-shield{--tc:var(--cyan)} .drow.t-tempo{--tc:var(--yellow)} .drow.t-toxic{--tc:var(--violet)}
 .drow .th{width:64px;height:45px;border-radius:8px;border:2.5px solid var(--ink);background:color-mix(in srgb,var(--tc) 38%,var(--paper));overflow:hidden}
 .drow .th svg{width:100%;height:100%;display:block}
 .drow .nm{font:400 15px/1.1 var(--display)}
@@ -176,7 +176,7 @@ svg .fv{fill:var(--violet)} svg .fl{fill:var(--lime)} svg .fo{fill:var(--orange)
 .rrow.dim{opacity:.55}
 .rrow .th{width:52px;height:36px;border-radius:7px;border:2.5px solid var(--ink);background:color-mix(in srgb,var(--tc) 38%,var(--paper));overflow:hidden}
 .rrow .th svg{width:100%;height:100%;display:block}
-.rrow.t-attack{--tc:var(--magenta)} .rrow.t-shield{--tc:var(--cyan)} .rrow.t-tempo{--tc:var(--yellow)} .rrow.t-toxic{--tc:var(--violet)} .rrow.t-heal{--tc:var(--lime)}
+.rrow.t-attack{--tc:var(--magenta)} .rrow.t-shield{--tc:var(--cyan)} .rrow.t-tempo{--tc:var(--yellow)} .rrow.t-toxic{--tc:var(--violet)}
 .rrow .rn{font:400 14px/1.1 var(--display)}
 .rrow .rn small{display:block;font:800 11px var(--body);color:#6b6f99;margin-top:2px}
 .rrow .rp{font:900 13px var(--body);color:#4b4f7a;min-width:30px;text-align:right}
@@ -317,14 +317,12 @@ const Engine = (() => {
     C('hotcoffee', 'Hot coffee', 'attack', 4, [{ k: 'dmg', v: 10 }], [{ when: { foeDisabled: true }, fx: [{ k: 'dmg', v: 7 }] }], [{ k: 'freeze' }, { k: 'slow' }]),
     C('banner', 'Banner print', 'attack', 5, [{ k: 'dmg', v: 15 }]),
     C('mega', 'Mega dispenser', 'attack', 5, [{ k: 'dmg', v: 14 }]),
-    C('snackdrop', 'Snack drop', 'heal', 2, [{ k: 'heal', v: 6, c: 2 }]),
-    C('lunch', 'Lunch break', 'heal', 4, [{ k: 'heal', v: 13, c: 5 }]),
   ];
   const CARD = Object.fromEntries(POOL.map(c => [c.id, c]));
 
   const mkDeck = (ids, name, droid) => ({ droid: droid || 'flyr', name: name || 'FLYR-9', maxHp: HP, cards: ids.map(i => CARD[i]) });
 
-  const TYPE_LABEL = { attack: 'Attack', shield: 'Shield', tempo: 'Tempo', toxic: 'Toxic', heal: 'Repair' };
+  const TYPE_LABEL = { attack: 'Attack', shield: 'Shield', tempo: 'Tempo', toxic: 'Toxic' };
 
   const fmt = n => Number.isInteger(n) ? String(n) : n.toFixed(1);
   const pct = m => Math.round(m * 100);
@@ -336,7 +334,6 @@ const Engine = (() => {
         if (f.per) { const what = f.per === 'foeToxic' ? 'their toxic' : 'your shield'; return 'Deal ' + (f.v ? f.v + ' plus ' : '') + (f.mul === 1 ? 'damage equal to ' : fmt(f.mul) + '× ') + what; }
         return 'Deal ' + f.v + (f.grow ? ', +' + f.grow + ' each time printed' : '');
       case 'shield': return 'Gain ' + f.v + ' shield';
-      case 'heal':   return 'Repair ' + f.v + (f.c ? ' and cleanse ' + f.c + ' toxic' : '');
       case 'toxic':  return 'Apply ' + f.v + ' toxic';
       case 'haste':  return 'Your timer +' + pct(f.v) + '% for ' + fmt(f.d) + 's';
       case 'slow':   return 'Their timer -' + pct(f.v) + '% for ' + fmt(f.d) + 's';
@@ -373,7 +370,7 @@ const Engine = (() => {
       bag: [], pos: 0, cycle: 0, active: null,
       haste: [], slow: [], frozenUntil: 0, rate: 1,
       stats: deck.cards.map(() => ({ plays: 0, amount: 0 })),
-      tot: { dmg: 0, absorbedByEnemy: 0, toxic: 0, overload: 0, heal: 0, shield: 0 },
+      tot: { dmg: 0, absorbedByEnemy: 0, toxic: 0, overload: 0, shield: 0 },
     });
     const sides = [mk(deckA), mk(deckB)];
     const sim = { sides, tick: 0, t: 0, over: false, result: null, seed, events: [], draftEvery: 0, draftPending: false };
@@ -423,10 +420,6 @@ const Engine = (() => {
         if (f.k === 'shield') {
           const g = Math.min(SHIELD_CAP - me.shield, f.v); me.shield += g; st.amount += g; me.tot.shield += g;
           emit({ type: 'shield', side: si, amount: g, idx });
-        } else if (f.k === 'heal') {
-          const g = Math.min(me.maxHp - me.hp, f.v); me.hp += g; st.amount += g; me.tot.heal += g;
-          const cl = f.c ? Math.min(me.toxic, f.c) : 0; me.toxic -= cl; me.tot.cleansed = (me.tot.cleansed || 0) + cl;
-          emit({ type: 'heal', side: si, amount: g, cleanse: cl, idx });
         } else if (f.k === 'haste') {
           me.haste.push({ v: f.v, until: sim.t + f.d }); st.amount += f.d;
           emit({ type: 'status', side: si, kind: 'haste', dur: f.d, v: f.v, idx });
@@ -585,13 +578,6 @@ const ART = (() => {
       <g class="fp s" style="stroke-width:2.2">
         <path d="M28,58 v14 q-3,4 0,8 h5 q-3,-4 0,-8 v-14 z"/><path d="M42,58 v10 q3,4 0,8 h5 q-3,-4 0,-8 v-10 z"/><path d="M56,58 v16 q-3,4 0,6 h5 q-3,-2 0,-6 v-16 z"/><path d="M70,58 v11 q3,4 0,8 h5 q-3,-4 0,-8 v-11 z"/><path d="M84,58 v15 q-3,4 0,7 h5 q-3,-3 0,-7 v-15 z"/>
       </g>`),
-    lunch: card(`
-      <path class="n s" d="M44,20 q16,-20 32,0" style="stroke-width:5"/>
-      <path class="s" d="M26,36 L33,14 H87 L94,36 Z" style="fill:#7fc24a"/>
-      <rect class="fl s" x="22" y="34" width="76" height="40" rx="9"/>
-      <path class="fm s" d="M60,64 C44,54 44,44 52,44 C56,44 60,48 60,48 C60,48 64,44 68,44 C76,44 76,54 60,64 Z" style="stroke-width:2.5"/>
-      <rect class="fy s" x="54" y="30" width="12" height="9" rx="3"/>
-      <path class="n" d="M30,42 q3,-3 8,-3" style="stroke:#fff;stroke-width:3.5;stroke-linecap:round;opacity:.7"/>`),
     papercut: card(`
       <polygon class="fp s" points="26,10 84,8 84,30 26,50"/>
       <polygon class="fp s" points="32,56 90,36 90,72 32,72"/>
@@ -662,11 +648,6 @@ const ART = (() => {
       <path class="n s" d="M56,46 h8" style="stroke-width:2.5"/>
       <circle class="fg2 s" cx="36" cy="14" r="2.5"/><circle class="fg2 s" cx="84" cy="14" r="2.5"/>
       <circle class="fg2 s" cx="36" cy="70" r="2.5"/><circle class="fg2 s" cx="84" cy="70" r="2.5"/>`),
-    snackdrop: card(`
-      <path class="n s" d="M100,8 v16 M108,16 v12 M92,12 v10" style="stroke-width:3"/>
-      <path class="fm s" d="M30,12 l5,-4 l5,4 l5,-4 l5,4 l5,-4 l5,4 l5,-4 l5,4 V70 l-5,4 l-5,-4 l-5,4 l-5,-4 l-5,4 l-5,-4 l-5,4 l-5,-4 Z" transform="rotate(8 60 42)"/>
-      <path class="fy s" d="M38,26 H82 V56 H38 Z" transform="rotate(8 60 42)"/>
-      <path class="fl s" d="M60,52 C46,44 46,34 54,34 C58,34 60,38 60,38 C60,38 62,34 66,34 C74,34 74,44 60,52 Z" transform="rotate(8 60 42) translate(0 -2)"/>`),
     coldsoda: card(`
       <rect class="fc s" x="38" y="12" width="40" height="62" rx="8"/>
       <rect class="fg s" x="42" y="6" width="32" height="10" rx="4"/>
@@ -788,7 +769,6 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const IC = {
   dmg:    '<svg viewBox="0 0 24 24"><path d="M12 1.5l2.7 6.3 6.6-2.2-3.1 6.2 5.8 3.1-6.5 1.2.6 6.7-5.1-4.3-5.1 4.3.6-6.7L1.6 14.9l5.8-3.1L4.3 5.6l6.6 2.2z" fill="#fff" stroke="#1f1b3a" stroke-width="1.8" stroke-linejoin="round"/></svg>',
   shield: '<svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V5z" fill="#fff" stroke="#1f1b3a" stroke-width="1.8" stroke-linejoin="round"/></svg>',
-  heal:   '<svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 3 11.5 3 8.3a4.6 4.6 0 0 1 9-1.4 4.6 4.6 0 0 1 9 1.4c0 3.2-2 7.2-9 12.7z" fill="#fff" stroke="#1f1b3a" stroke-width="1.8" stroke-linejoin="round"/></svg>',
   toxic:  '<svg viewBox="0 0 16 16"><path d="M8 1.2c3 3.8 5 5.9 5 8.6a5 5 0 0 1-10 0c0-2.7 2-4.8 5-8.6z" fill="#fff" stroke="#1f1b3a" stroke-width="1.6" stroke-linejoin="round"/></svg>',
   haste:  '<svg viewBox="0 0 16 16"><path d="M9.5 1 3.5 9H7l-1 6 6.5-8.4H8.7z" fill="#fff" stroke="#1f1b3a" stroke-width="1.6" stroke-linejoin="round"/></svg>',
   slow:   '<svg viewBox="0 0 16 16"><path d="M3 3.5l5 5 5-5M3 8.5l5 5 5-5" fill="none" stroke="#1f1b3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -838,7 +818,6 @@ const sfx = {
   hit:   (a) => beep(170 + Math.min(a, 30) * -2, .13, 'sawtooth', .05, -70),
   block: () => beep(300, .08, 'triangle', .05, 120),
   shield:() => beep(520, .12, 'triangle', .05, 380),
-  heal:  () => { beep(660, .08, 'sine', .05); setTimeout(() => beep(880, .1, 'sine', .05), 70); },
   toxic: () => beep(220, .16, 'sine', .05, 90),
   tick:  () => beep(120, .06, 'sine', .04),
   haste: () => beep(500, .12, 'square', .03, 500),
@@ -1002,7 +981,7 @@ function shake(amount) {
 const T = { lift: 300, rest: 500, stagger: 140, pop: 220, wobble: 420, fly: 450, land: 380, dim: 500, dimIn: 250 };
 const CENTER = { y: 420, s: 1 };
 const FXI = {
-  dmg: { c: 'var(--magenta)', ic: IC.dmg }, shield: { c: 'var(--cyan)', ic: IC.shield }, heal: { c: 'var(--lime)', ic: IC.heal },
+  dmg: { c: 'var(--magenta)', ic: IC.dmg }, shield: { c: 'var(--cyan)', ic: IC.shield },
   toxic: { c: 'var(--violet)', ic: IC.toxic }, haste: { c: 'var(--yellow)', ic: IC.haste }, slow: { c: '#c9b8ff', ic: IC.slow }, freeze: { c: '#aef3ff', ic: IC.freeze },
 };
 
@@ -1010,7 +989,6 @@ function describe(ev) {
   switch (ev.type) {
     case 'hit': return ev.amount > 0 ? { kind: 'dmg', to: ev.side, text: String(ev.amount) } : null;
     case 'shield': return ev.amount > 0 ? { kind: 'shield', to: ev.side, text: '+' + ev.amount } : null;
-    case 'heal': return ev.amount > 0 || ev.cleanse > 0 ? { kind: 'heal', to: ev.side, text: ev.amount > 0 ? '+' + ev.amount : 'clean' } : null;
     case 'status':
       if (ev.kind === 'toxic') return ev.v > 0 ? { kind: 'toxic', to: ev.side, text: '+' + ev.v } : null;
       if (ev.kind === 'haste') return { kind: 'haste', to: ev.side, text: '+' + Math.round(ev.v * 100) + '%' };
@@ -1035,12 +1013,6 @@ function applyEffect(ev) {
     case 'shield':
       vm[ev.side].shield += ev.amount;
       if (ev.amount > 0) { ring(ev.side, 'var(--cyan)'); pop(ev.side, '+' + ev.amount, 'shd'); sfx.shield(); }
-      break;
-    case 'heal':
-      vm[ev.side].hp += ev.amount; vm[ev.side].lag = Math.max(vm[ev.side].lag, vm[ev.side].hp);
-      if (ev.amount || ev.cleanse) { ring(ev.side, 'var(--lime)'); sfx.heal(); }
-      if (ev.amount) pop(ev.side, '+' + ev.amount, 'rep');
-      if (ev.cleanse) pop(ev.side, 'cleansed ' + ev.cleanse, 'tox', { sm: true, y: 100 });
       break;
     case 'status': {
       const t = { toxic: ['+' + ev.v + ' toxic', 'tox', ev.side, sfx.toxic], haste: ['Haste', 'hst', ev.side, sfx.haste], slow: ['Slowed', 'tox', ev.side, sfx.freeze], freeze: ['Frozen', 'frz', ev.side, sfx.freeze] }[ev.kind];
@@ -1069,7 +1041,7 @@ function applyTail(ev) {
 
 const belongs = (e, p) => e.idx === p.idx && (e.type === 'hit' ? e.src === p.side
   : e.type === 'status' ? (e.kind === 'haste' ? e.side === p.side : e.src === p.side)
-  : (e.type === 'shield' || e.type === 'heal') && e.side === p.side);
+  : e.type === 'shield' && e.side === p.side);
 
 function processEvents() {
   const evs = sim.events.slice(evIdx); evIdx = sim.events.length;
@@ -1323,7 +1295,7 @@ function showIntro() {
 function impactText(card, st) {
   if (!st.plays) return 'never printed';
   const k = card.fx[0].k, a = Math.round(st.amount * 10) / 10;
-  return { dmg: a + ' damage', shield: a + ' shield', heal: a + ' repaired', toxic: a + ' toxic', haste: a + 's of haste', slow: a + 's slowed', freeze: a + 's frozen' }[k];
+  return { dmg: a + ' damage', shield: a + ' shield', toxic: a + ' toxic', haste: a + 's of haste', slow: a + 's slowed', freeze: a + 's frozen' }[k];
 }
 function showResult(tab = 0) {
   mode = 'result';
@@ -1338,7 +1310,7 @@ function showResult(tab = 0) {
     <p class="sub">${res === 'draw' ? 'Both droids went down on the same tick' : (res === 'win' ? 'Your ' + DECKS[0].name : DECKS[1].label) + ' won'} after ${fmtT(sim.t)}, against ${DECKS[1].label}. You completed ${s0.cycle} cycle${s0.cycle === 1 ? '' : 's'}, the rival ${s1.cycle}.</p>
     <div class="tabs"><button class="btn ${tab === 0 ? 'sel' : ''}" data-t="0">Your deck</button><button class="btn ${tab === 1 ? 'sel' : ''}" data-t="1">${DECKS[1].label}</button></div>
     <div>${rows.map(({ c, st }) => `<div class="rrow t-${c.type} ${st.plays ? '' : 'dim'}"><div class="th">${AR.cards[c.id]}</div><div class="rn">${c.name}<small>${c.cost}s, ${E.TYPE_LABEL[c.type].toLowerCase()}</small></div><div class="rp">${st.plays ? '×' + st.plays : ''}</div><div class="ri">${impactText(c, st)}</div></div>`).join('')}</div>
-    <p class="rsum">${deck.name === 'FLYR-9' ? 'Your deck' : DECKS[1].label} dealt ${s.tot.dmg - s.tot.absorbedByEnemy} direct damage (${s.tot.absorbedByEnemy} blocked by shields) and ${s.tot.toxic} toxic damage. It repaired ${s.tot.heal}, cleansed ${s.tot.cleansed || 0} toxic and gained ${s.tot.shield} shield.</p>
+    <p class="rsum">${deck.name === 'FLYR-9' ? 'Your deck' : DECKS[1].label} dealt ${s.tot.dmg - s.tot.absorbedByEnemy} direct damage (${s.tot.absorbedByEnemy} blocked by shields) and ${s.tot.toxic} toxic damage. It gained ${s.tot.shield} shield.</p>
     <div class="cta"><button class="big go" id="rNew">New fight</button></div>
   </div>`;
   showOverlay(o);
