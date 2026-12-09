@@ -80,10 +80,11 @@ svg .fv{fill:var(--violet)} svg .fl{fill:var(--lime)} svg .fo{fill:var(--orange)
 @keyframes blink{50%{opacity:.25}}
 
 .bars{display:flex;flex-direction:column;gap:5px}
-.shield{height:15px;border-radius:7px;border:2px solid var(--ink);background:rgba(0,0,0,.35);position:relative;overflow:hidden;opacity:.35;transition:opacity .2s}
-.shield.on{opacity:1}
-.shield i{position:absolute;inset:0 auto 0 0;width:0;background:repeating-linear-gradient(45deg,var(--cyan) 0 5px,#8ae9f5 5px 10px)}
-.shield b{position:absolute;inset:0;display:grid;place-items:center;font:900 11px/1 var(--body);color:#fff;-webkit-text-stroke:3.5px var(--ink);paint-order:stroke fill}
+.bars{position:relative}
+.shield{position:absolute;right:-4px;bottom:100%;margin-bottom:4px;width:40px;height:46px;opacity:0;transform:scale(.4);transition:opacity .2s,transform .2s;pointer-events:none;z-index:3}
+.shield.on{opacity:1;transform:scale(1)}
+.shield svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 0 rgba(0,0,0,.4))}
+.shield b{position:absolute;inset:0 0 6px;display:grid;place-items:center;font:900 16px/1 var(--body);color:#fff;-webkit-text-stroke:3.5px var(--ink);paint-order:stroke fill}
 .hp{height:26px;border-radius:10px;border:3px solid var(--ink);background:#150f30;position:relative;overflow:hidden}
 .hp i{position:absolute;inset:0 auto 0 0;width:100%}
 .hp .lag{background:#fff;opacity:.9}
@@ -869,7 +870,7 @@ function buildLane(side) {
   lane.innerHTML = `<div class="who">
       <div class="name"><span>${deck.name}</span><small>${side === 0 ? 'You' : (deck.label || 'Rival')}</small></div>
       <div class="droid"><div class="droid-inner">${AR.droids[deck.droid]}</div></div>
-      <div class="bars"><div class="shield"><i></i><b></b></div><div class="hp"><i class="lag"></i><i class="fill"></i><span></span></div></div>
+      <div class="bars"><div class="shield"><svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V5z" fill="var(--cyan)" stroke="#1f1b3a" stroke-width="1.6" stroke-linejoin="round"/></svg><b></b></div><div class="hp"><i class="lag"></i><i class="fill"></i><span></span></div></div>
       <div class="chips">
         <span class="chip toxic">${IC.toxic}<b></b></span><span class="chip haste">${IC.haste}<b></b></span>
         <span class="chip slow">${IC.slow}<b></b></span><span class="chip freeze">${IC.freeze}<b></b></span></div>
@@ -877,7 +878,7 @@ function buildLane(side) {
     </div><div class="slotwrap"><div class="dstack"></div><div class="slot"></div></div>`;
   const n = N[side];
   Object.assign(n, {
-    lane, droid: $('.droid', lane), shield: $('.shield', lane), shieldFill: $('.shield i', lane), shieldTxt: $('.shield b', lane),
+    lane, droid: $('.droid', lane), shield: $('.shield', lane), shieldTxt: $('.shield b', lane),
     hp: $('.hp', lane), hpFill: $('.hp .fill', lane), hpLag: $('.hp .lag', lane), hpTxt: $('.hp span', lane),
     chips: { toxic: $('.chip.toxic', lane), haste: $('.chip.haste', lane), slow: $('.chip.slow', lane), freeze: $('.chip.freeze', lane) },
     gy: $('.gy', lane), dstack: $('.dstack', lane), slot: $('.slot', lane), card: null, deckN: -1, gyN: -1, gyHold: 0,
@@ -1161,8 +1162,7 @@ function updateView(dtReal) {
     const hpv = Math.max(0, v.hp);
     n.hpFill.style.width = (hpv / s.maxHp * 100) + '%'; n.hpLag.style.width = (Math.max(0, v.lag) / s.maxHp * 100) + '%';
     n.hpTxt.textContent = Math.ceil(hpv) + '/' + s.maxHp; n.hp.classList.toggle('low', hpv / s.maxHp < .3);
-    n.shieldFill.style.width = clamp(v.shield / 40, 0, 1) * 100 + '%';
-    n.shieldTxt.textContent = v.shield > 0 ? 'Shield ' + v.shield : ''; n.shield.classList.toggle('on', v.shield > 0);
+    n.shieldTxt.textContent = v.shield > 0 ? v.shield : ''; n.shield.classList.toggle('on', v.shield > 0);
     const t = sim.t;
     const hs = s.haste.reduce((x, m) => x + m.v, 0), hr = s.haste.length ? Math.max(...s.haste.map(m => m.until)) - t : 0;
     const ss = s.slow.reduce((x, m) => x + m.v, 0), sr = s.slow.length ? Math.max(...s.slow.map(m => m.until)) - t : 0;
